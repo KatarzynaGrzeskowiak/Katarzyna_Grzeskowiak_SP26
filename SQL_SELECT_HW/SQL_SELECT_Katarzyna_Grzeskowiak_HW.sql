@@ -17,17 +17,17 @@
 
 -- Solution using JOIN:
 
-SELECT public.film.title
-FROM public.film
-INNER JOIN public.film_category
-    ON public.film.film_id = public.film_category.film_id
-INNER JOIN public.category
-    ON public.film_category.category_id = public.category.category_id
-WHERE public.film.release_year BETWEEN 2017 AND 2019
-  AND public.film.rental_rate > 1
-  AND public.category.name = 'Animation'
-  AND public.film.rating = 'G'
-ORDER BY public.film.title;
+SELECT f.title
+FROM public.film f
+INNER JOIN public.film_category fc
+    ON f.film_id = fc.film_id
+INNER JOIN public.category c
+    ON fc.category_id = c.category_id
+WHERE f.release_year BETWEEN 2017 AND 2019
+  AND f.rental_rate > 1
+  AND c.name = 'Animation'
+  AND f.rating = 'G'
+ORDER BY f.title;
 
 -- Advantages of JOIN:
 -- - Efficient for well-indexed tables
@@ -41,23 +41,23 @@ ORDER BY public.film.title;
 -- Solution using CTE
 
 WITH animation_films AS (
-    SELECT public.film.film_id,
-           public.film.title,
-           public.film.release_year,
-           public.film.rental_rate
-    FROM public.film
-    INNER JOIN public.film_category
-        ON public.film.film_id = public.film_category.film_id
-    INNER JOIN public.category
-        ON public.film_category.category_id = public.category.category_id
-    WHERE public.category.name = 'Animation'
-    	AND public.film.rating = 'G'
+    SELECT f.film_id,
+           f.title,
+           f.release_year,
+           f.rental_rate
+    FROM public.film f
+    INNER JOIN public.film_category fc
+        ON f.film_id = fc.film_id
+    INNER JOIN public.category c
+        ON fc.category_id = c.category_id
+    WHERE c.name = 'Animation'
+      AND f.rating = 'G'
 )
-SELECT animation_films.title
-FROM animation_films
-WHERE animation_films.release_year BETWEEN 2017 AND 2019
-  AND animation_films.rental_rate > 1
-ORDER BY animation_films.title;
+SELECT af.title
+FROM animation_films af
+WHERE af.release_year BETWEEN 2017 AND 2019
+  AND af.rental_rate > 1
+ORDER BY af.title;
 
 -- Advantages of CTE:
 -- - Improves readability for complex queries
@@ -71,19 +71,19 @@ ORDER BY animation_films.title;
 
 -- Solution using Subquery
 
-SELECT public.film.title
-FROM public.film
-WHERE public.film.release_year BETWEEN 2017 AND 2019
-  AND public.film.rental_rate > 1
-  AND public.film.film_id IN (
-      SELECT public.film_category.film_id
-      FROM public.film_category
-      INNER JOIN public.category
-          ON public.film_category.category_id = public.category.category_id
-      WHERE public.category.name = 'Animation'
-      	AND public.film.rating = 'G'
+SELECT f.title
+FROM public.film f
+WHERE f.release_year BETWEEN 2017 AND 2019
+  AND f.rental_rate > 1
+  AND f.film_id IN (
+      SELECT fc.film_id
+      FROM public.film_category fc
+      INNER JOIN public.category c
+          ON fc.category_id = c.category_id
+      WHERE c.name = 'Animation'
+        AND f.rating = 'G'
   )
-ORDER BY public.film.title;
+ORDER BY f.title;
 
 -- Advantages of Subquery:
 -- - Simple for small queries
@@ -100,3 +100,46 @@ ORDER BY public.film.title;
 -- 3. Easy to maintain and extend
 -- CTE is preferred for more complex queries or when intermediate results need to be reused.
 -- Subquery is acceptable for small or simple queries but can be slower on large datasets.
+
+--------------------------------------------------------------------------------------------------
+
+-- Task 1.2:
+--The finance department requires a report on store performance to assess profitability and plan resource allocation for stores after March 2017. 
+--Calculate the revenue earned by each rental store after March 2017 (since April) (include columns: address and address2 – as one column, revenue)
+
+-- Assumptions:
+-- Revenue is defined as the sum of payment amounts.
+-- Store revenue is calculated based on payments handled by staff assigned to a store.
+-- Address of the store is taken from the address table via store table.
+-- Only payments from April 1st 2017 onwards are included.
+
+
+-- Solution using JOIN:
+SELECT COALESCE(public.address.address , '') || ' ' || COALESCE(public.address.address2 , ''),
+	sum(public.payment.amount)
+FROM public.payment
+INNER JOIN public.staff 
+	ON public.payment.staff_id = public.staff.staff_id 
+INNER JOIN public.store
+    ON public.staff.store_id = public.store.store_id
+INNER JOIN public.address 
+	ON public.store.address_id = public.address.address_id
+WHERE public.payment.payment_date >= '2017-04-01'
+GROUP BY public.address.address, public.address.address2
+
+-- Advantages of JOIN:
+-- - Efficient on indexed tables
+-- - Clearly shows relationships between payment, staff, store, and address
+-- - Easy to extend (e.g., add store manager info)
+
+-- Disadvantages:
+-- - More complex with multiple joins
+-- Note: Using aliases (p, s, st, a) would make the query shorter and easier to read, 
+-- but full schema names are required for submission.
+
+
+-- Solution using CTE:
+
+
+
+
