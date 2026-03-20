@@ -8,7 +8,12 @@
 -- 3. Rental rate filter is public.film.rental_rate > 1
 -- 4. Full schema names are required (no aliases)
 -- 5. JOINs are INNER JOINs to ensure only films with a category are included
-
+-- 6.Rating for family frendly content: 'G' -> 'All Ages'. 
+-- Other rating meaning:
+--		'PG-13'-> 'Inappropriate for Children Under 13' 
+--		'R'->'Children Under 17 Require Accompanying Adult' 
+--		'NC-17'->'Inappropriate for Children Under 17' 
+-- 		'PG'-> 'Parental Guidance Suggested'.
 
 -- Solution using JOIN:
 
@@ -21,6 +26,7 @@ INNER JOIN public.category
 WHERE public.film.release_year BETWEEN 2017 AND 2019
   AND public.film.rental_rate > 1
   AND public.category.name = 'Animation'
+  AND public.film.rating = 'G'
 ORDER BY public.film.title;
 
 -- Advantages of JOIN:
@@ -45,6 +51,7 @@ WITH animation_films AS (
     INNER JOIN public.category
         ON public.film_category.category_id = public.category.category_id
     WHERE public.category.name = 'Animation'
+    	AND public.film.rating = 'G'
 )
 SELECT animation_films.title
 FROM animation_films
@@ -74,6 +81,7 @@ WHERE public.film.release_year BETWEEN 2017 AND 2019
       INNER JOIN public.category
           ON public.film_category.category_id = public.category.category_id
       WHERE public.category.name = 'Animation'
+      	AND public.film.rating = 'G'
   )
 ORDER BY public.film.title;
 
