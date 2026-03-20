@@ -115,30 +115,120 @@ ORDER BY f.title;
 
 
 -- Solution using JOIN:
-SELECT COALESCE(public.address.address , '') || ' ' || COALESCE(public.address.address2 , ''),
-	sum(public.payment.amount)
-FROM public.payment
-INNER JOIN public.staff 
-	ON public.payment.staff_id = public.staff.staff_id 
-INNER JOIN public.store
-    ON public.staff.store_id = public.store.store_id
-INNER JOIN public.address 
-	ON public.store.address_id = public.address.address_id
-WHERE public.payment.payment_date >= '2017-04-01'
-GROUP BY public.address.address, public.address.address2
+SELECT 
+    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    SUM(p.amount) AS revenue
+FROM public.payment p
+INNER JOIN public.staff st
+    ON p.staff_id = st.staff_id
+INNER JOIN public.store s
+    ON st.store_id = s.store_id
+INNER JOIN public.address a
+    ON s.address_id = a.address_id
+WHERE p.payment_date >= '2017-04-01'
+GROUP BY a.address, a.address2;
 
--- Advantages of JOIN:
--- - Efficient on indexed tables
--- - Clearly shows relationships between payment, staff, store, and address
--- - Easy to extend (e.g., add store manager info)
+-- Advantages:
+
+-- - Simple and straightforward implementation
+-- - Efficient for small to medium datasets
+-- - Easy to write and test
 
 -- Disadvantages:
--- - More complex with multiple joins
--- Note: Using aliases (p, s, st, a) would make the query shorter and easier to read, 
--- but full schema names are required for submission.
+
+-- - Harder to read and maintain when many tables are involved
+-- -Easy to make mistakes with joins in complex queries
 
 
 -- Solution using CTE:
+-- Uses WITH clause to compute revenue per store first, then joins for address.
+-- INNER JOIN ensures only stores with revenue are included.
+
+WITH revenue_per_store AS (
+    SELECT 
+        st.store_id,
+        SUM(p.amount) AS revenue
+    FROM public.payment p
+    INNER JOIN public.staff st
+        ON p.staff_id = st.staff_id
+    WHERE p.payment_date >= '2017-04-01'
+    GROUP BY st.store_id
+)
+
+SELECT 
+    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    r.revenue
+FROM revenue_per_store r
+INNER JOIN public.store s
+    ON r.store_id = s.store_id
+INNER JOIN public.address a
+    ON s.address_id = a.address_id;
+
+-- Advantages:
+-- - Very readable and modular
+-- - Clear separation of logic: first aggregation, then joins
+-- - Easy to extend or modify in the future
+-- - Facilitates debugging and testing
+
+--Disadvantages:
+-- - Slightly more verbose syntax
+-- - In some databases, CTE may have slightly worse performance than a simple JOIN
+-- - Slightly more “boilerplate” than subquery or JOIN
+
+
+-- Solution using Subquery:
+-- Aggregates revenue per store in a subquery, then joins to get address.
+-- INNER JOIN used to include only stores with revenue
+
+SELECT 
+    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    sub.revenue
+FROM public.address a
+INNER JOIN public.store s
+    ON s.address_id = a.address_id
+INNER JOIN (
+    SELECT 
+        st.store_id,
+        SUM(p.amount) AS revenue
+    FROM public.payment p
+    INNER JOIN public.staff st
+        ON p.staff_id = st.staff_id
+    WHERE p.payment_date >= '2017-04-01'
+    GROUP BY st.store_id
+) sub
+    ON sub.store_id = s.store_id;
+
+--Advantages:
+-- - Separates aggregation logic (sum of revenue) from the rest of the query
+-- - Easier to debug aggregation and joins separately
+-- - Result of subquery can be reused in other parts of the query
+
+--Disadvantages:
+-- - More complex syntax
+-- - Potentially worse performance on large datasets
+-- - Less readable than JOIN for simple queries
+
+
+--Production Recommendation:
+--The CTE solution is recommended for production because it provides the best readability, maintainability, and modularity.
+--JOIN can be used for simple queries when maximum simplicity and performance are required on small/medium datasets.
+--Subquery is useful if you want to clearly separate aggregation logic, but it is less readable than CTE.
+
+
+-- Task 1.3:
+--The marketing department in our stores aims to identify the most successful actors since 2015 to boost customer interest in their films.
+--Show top-5 actors by number of movies (released after 2015) they took part in (columns: first_name, last_name,
+--number_of_movies, sorted by number_of_movies in descending order)
+
+
+
+
+
+
+
+
+
+
 
 
 
