@@ -230,6 +230,7 @@ INNER JOIN (
 -- - Only actors who have participated in at least one movie released since 2015 are included in the result set.
 -- - The final output shows columns: first_name, last_name, number_of_movies, sorted by number_of_movies in descending order.
 
+-- Solution using JOIN:
 SELECT 
 	a.first_name, 
 	a.last_name,
@@ -342,8 +343,143 @@ LIMIT 5;
     a.first_name ASC*/
 
 
+-- Task 1.4:
+--The marketing team needs to track the production trends of Drama, Travel, and Documentary films to inform genre-specific marketing strategies. 
+--Show number of Drama, Travel, 
+--Documentary per year (include columns: release_year, number_of_drama_movies, number_of_travel_movies, number_of_documentary_movies), 
+--sorted by release year in descending order. Dealing with NULL values is encouraged)
+
+--Assumptions:
+-- - One film can belong to multiple categories.
+-- - We are only interested in the categories: Drama, Travel, Documentary.
+-- - If a film does not belong to a category, it should still appear in the result set with a count of 0.
+-- - release_year comes from the film table.
+-- - Each film is counted at most once per category.
+-- - NULL values should be handled correctly (i.e., count = 0 if no movies exist in that category for a year).
+-- - The schema prefix public. is used for all tables.
 
 
+-- Solution using JOIN:
+
+SELECT 
+    f.release_year,
+
+    COUNT(CASE WHEN c.name = 'Drama' THEN 1 END) AS number_of_drama_movies,
+    COUNT(CASE WHEN c.name = 'Travel' THEN 1 END) AS number_of_travel_movies,
+    COUNT(CASE WHEN c.name = 'Documentary' THEN 1 END) AS number_of_documentary_movies
+
+FROM public.film f
+
+-- LEFT JOIN: We preserve all films, even those without assigned categories
+LEFT JOIN public.film_category fc  
+    ON f.film_id = fc.film_id
+
+-- LEFT JOIN: if out of category → NULL
+LEFT JOIN public.category c 
+    ON fc.category_id = c.category_id 
+    AND c.name IN ('Drama', 'Travel', 'Documentary')  --putting the filter in WHERE would exclude films without categories
+
+GROUP BY f.release_year
+ORDER BY f.release_year DESC
+
+-- Advantages:
+-- - Efficient with proper indexing (joins on foreign keys).
+-- - Readable and easy to extend with additional columns.
+-- - Works well for aggregating multiple categories into separate columns using conditional aggregation.
+
+-- Disadvantages:
+-- - Slightly more complex logic (CASE statements).
+-- - Can produce duplicates if joins are not done carefully.
+-- - LEFT JOIN must be handled correctly to preserve all films.
+
+
+-- Solution using CTE:
+
+WITH category_counts AS (
+    SELECT f.release_year,
+           c.name AS category_name,
+           COUNT(*) AS count_per_category
+    FROM public.film f
+    LEFT JOIN public.film_category fc ON f.film_id = fc.film_id
+    LEFT JOIN public.category c 
+           ON fc.category_id = c.category_id AND c.name IN ('Drama','Travel','Documentary')
+    GROUP BY f.release_year, c.name
+)
+SELECT release_year,
+       COALESCE(MAX(CASE WHEN category_name = 'Drama' THEN count_per_category END), 0) AS number_of_drama_movies,
+       COALESCE(MAX(CASE WHEN category_name = 'Travel' THEN count_per_category END), 0) AS number_of_travel_movies,
+       COALESCE(MAX(CASE WHEN category_name = 'Documentary' THEN count_per_category END), 0) AS number_of_documentary_movies
+FROM category_counts
+GROUP BY release_year
+ORDER BY release_year DESC;
+
+-- Advantages
+-- - Improves readability by breaking query into logical steps.
+-- - Easier to debug intermediate results.
+-- - Can be reused in multiple parts of the query if needed.
+
+-- Disadvantages
+-- - Slightly higher overhead compared to a single join query.
+-- - May be less performant on very large datasets if not indexed properly.
+-- - More verbose than simple JOIN + CASE solution.
+
+
+-- Solution using Subquery:
+
+SELECT 
+    f.release_year,
+
+    -- Count Drama movies per year
+    (SELECT COUNT(*)
+     FROM public.film f2
+     JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
+     JOIN public.category c2 ON fc2.category_id = c2.category_id
+     WHERE c2.name = 'Drama' AND f2.release_year = f.release_year
+    ) AS number_of_drama_movies,
+
+    -- Count Travel movies per year
+    (SELECT COUNT(*)
+     FROM public.film f2
+     JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
+     JOIN public.category c2 ON fc2.category_id = c2.category_id
+     WHERE c2.name = 'Travel' AND f2.release_year = f.release_year
+    ) AS number_of_travel_movies,
+
+    -- Count Documentary movies per year
+    (SELECT COUNT(*)
+     FROM public.film f2
+     JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
+     JOIN public.category c2 ON fc2.category_id = c2.category_id
+     WHERE c2.name = 'Documentary' AND f2.release_year = f.release_year
+    ) AS number_of_documentary_movies
+
+FROM (SELECT DISTINCT release_year FROM public.film) f
+ORDER BY f.release_year DESC;
+
+--Advantages
+-- - Very explicit — each subquery handles a single category.
+-- - Easy to understand for someone unfamiliar with CASE/aggregation pivoting.
+
+--Disadvantages
+-- - Performance can be poor on large datasets (multiple subqueries executed per film).
+-- - Less elegant and less maintainable if categories increase.
+-- - Harder to extend dynamically for more categories.
+
+
+
+--Production Recommendation:
+--Use the JOIN with conditional aggregation (CASE WHEN) approach.
+
+--Why:
+--Most performant for large datasets because it uses only a single scan and joins.
+--Easy to maintain and extend.
+--Aggregation logic is straightforward, especially when pivoting multiple categories into columns.
+--LEFT JOIN ensures all films are preserved, satisfying the business requirement.
+--CTE is nice for readability/debugging, but adds overhead.
+--Subquery approach is fine for small datasets but does not scale well.
+
+
+--Task 2.1:
 
 
 
