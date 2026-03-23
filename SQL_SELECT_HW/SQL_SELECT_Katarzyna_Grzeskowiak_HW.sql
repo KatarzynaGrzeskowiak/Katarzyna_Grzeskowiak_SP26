@@ -221,11 +221,125 @@ INNER JOIN (
 --number_of_movies, sorted by number_of_movies in descending order)
 
 
+-- Assumptions and explanation:
+-- - We consider "movies released since 2015" as films with release_year >= 2015 (from the film table).
+-- - To get the actors, we join the film_actor table to the actor table to retrieve first_name and last_name.
+-- - Each row in film_actor represents one actor appearing in one film, so counting rows gives the number of movies per actor.
+-- - actor_id is included in the GROUP BY clause to ensure correct aggregation, 
+--   especially if multiple actors share the same first_name and last_name.
+-- - Only actors who have participated in at least one movie released since 2015 are included in the result set.
+-- - The final output shows columns: first_name, last_name, number_of_movies, sorted by number_of_movies in descending order.
+
+SELECT 
+	a.first_name, 
+	a.last_name,
+	COUNT(*) AS number_of_movies
+FROM public.film f 
+INNER JOIN public.film_actor fa 
+	ON f.film_id = fa.film_id
+INNER JOIN public.actor a 
+	ON fa.actor_id = a.actor_id
+WHERE f.release_year >= 2015
+GROUP BY a.actor_id, a.first_name, a.last_name
+ORDER BY number_of_movies DESC
+LIMIT 5
 
 
+--Advantages:
+--Fast execution on most database systems.
+--Simple, readable, and standard SQL.
+--Aggregation is straightforward with GROUP BY.
+--Easy to understand and maintain for small/medium queries.
+
+--Disadvantages:
+--Can become complex and harder to read with many joins.
+--Less modular; difficult to reuse intermediate results in other queries.
+--All filtering and aggregation must be done in one query.
 
 
+-- Solution using CTE:
 
+WITH actor_movies AS (
+    -- Step 1: Get all actor-film pairs for movies released since 2015
+    SELECT
+    	a.actor_id,
+        a.first_name,
+        a.last_name
+    FROM public.film f
+    INNER JOIN public.film_actor fa
+        ON f.film_id = fa.film_id
+    INNER JOIN public.actor a
+        ON fa.actor_id = a.actor_id
+    WHERE f.release_year >= 2015
+)
+-- Step 2: Aggregate number of movies per actor
+SELECT 
+    first_name,
+    last_name,
+    COUNT(*) AS number_of_movies
+FROM actor_movies
+GROUP BY actor_id, first_name, last_name
+ORDER BY number_of_movies DESC
+LIMIT 5;
+
+
+--Advantages:
+--Improves readability by breaking query into logical steps.
+--Allows reusing the intermediate CTE in multiple parts of a query.
+--Easy to extend for more complex business logic.
+--Makes debugging and testing simpler.
+
+--Disadvantages:
+--Slightly more resource-intensive on some databases.
+--On very large datasets, some database engines may not optimize CTEs as efficiently as direct joins.
+--Can be overkill for very simple queries.
+
+
+-- Solution using Subquery:
+
+SELECT 
+    a.first_name,
+    a.last_name,
+    am.number_of_movies
+FROM public.actor a
+INNER JOIN (
+    -- Subquery: count number of movies per actor
+    SELECT 
+        fa.actor_id,
+        COUNT(*) AS number_of_movies
+    FROM public.film_actor fa
+    INNER JOIN public.film f
+        ON fa.film_id = f.film_id
+    WHERE f.release_year >= 2015
+    GROUP BY fa.actor_id
+) am
+    ON a.actor_id = am.actor_id
+ORDER BY am.number_of_movies DESC
+LIMIT 5;
+
+--Advantages:
+-- - Intuitive for per-row calculations or actor-specific filters.
+-- - Can sometimes simplify complex filtering logic without multiple joins.
+
+--Disadvantages:
+-- - Correlated subqueries can be very slow on large datasets.
+-- - Less readable compared to JOIN or CTE for aggregation tasks.
+-- - Harder to maintain and extend.
+
+--Production Recommendation:
+-- - Recommended: JOIN or CTE
+-- - JOIN is usually faster and simpler, perfect for this kind of aggregation.
+--CTE is preferred if the query grows in complexity or if the intermediate result is reused.
+--Not recommended: correlated subqueries for large datasets due to potential performance issues.
+-- To ensure consistent and deterministic results, especially when multiple actors have the same number of movies,
+-- additional sorting criteria should be included in the ORDER BY clause.
+-- Without this, different query approaches (JOIN, CTE, subquery) may return different actors in case of ties.
+-- Therefore, it is recommended to extend ORDER BY with secondary columns, such as last_name and first_name,
+-- to guarantee stable and repeatable results.
+/*ORDER BY 
+    number_of_movies DESC,
+    a.last_name ASC,
+    a.first_name ASC*/
 
 
 
