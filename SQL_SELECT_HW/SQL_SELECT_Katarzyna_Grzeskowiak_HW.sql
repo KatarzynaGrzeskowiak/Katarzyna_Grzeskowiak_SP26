@@ -117,6 +117,7 @@ ORDER BY f.title;
 
 -- Solution using JOIN:
 SELECT 
+	a.address_id,
     COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
     SUM(p.amount) AS revenue
 FROM public.payment p
@@ -129,7 +130,7 @@ INNER JOIN public.store s
 INNER JOIN public.address a 
     ON s.address_id = a.address_id
 WHERE p.payment_date >= DATE '2017-04-01'
-GROUP BY a.address, a.address2;
+GROUP BY a.address_id
 
 -- Advantages:
 
