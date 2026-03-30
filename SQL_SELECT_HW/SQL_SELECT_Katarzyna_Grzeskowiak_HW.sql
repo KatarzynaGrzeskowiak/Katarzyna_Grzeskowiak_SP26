@@ -25,7 +25,7 @@ INNER JOIN public.category c
     ON fc.category_id = c.category_id
 WHERE f.release_year BETWEEN 2017 AND 2019
   AND f.rental_rate > 1
-  AND c.name = 'Animation'
+  AND LOWER(c.name) = 'animation'
   AND f.rating = 'G'
 ORDER BY f.title;
 
@@ -50,7 +50,7 @@ WITH animation_films AS (
         ON f.film_id = fc.film_id
     INNER JOIN public.category c
         ON fc.category_id = c.category_id
-    WHERE c.name = 'Animation'
+    WHERE LOWER(c.name) = 'animation'
       AND f.rating = 'G'
 )
 SELECT af.title
@@ -80,7 +80,7 @@ WHERE f.release_year BETWEEN 2017 AND 2019
       FROM public.film_category fc
       INNER JOIN public.category c
           ON fc.category_id = c.category_id
-      WHERE c.name = 'Animation'
+      WHERE LOWER(c.name) = 'animation'
         AND f.rating = 'G'
   )
 ORDER BY f.title;
@@ -364,9 +364,9 @@ LIMIT 5;
 SELECT 
     f.release_year,
 
-    COUNT(CASE WHEN c.name = 'Drama' THEN 1 END) AS number_of_drama_movies,
-    COUNT(CASE WHEN c.name = 'Travel' THEN 1 END) AS number_of_travel_movies,
-    COUNT(CASE WHEN c.name = 'Documentary' THEN 1 END) AS number_of_documentary_movies
+    COUNT(CASE WHEN LOWER(c.name) = 'drama' THEN 1 END) AS number_of_drama_movies,
+    COUNT(CASE WHEN LOWER(c.name) = 'travel' THEN 1 END) AS number_of_travel_movies,
+    COUNT(CASE WHEN LOWER(c.name) = 'documentary' THEN 1 END) AS number_of_documentary_movies
 
 FROM public.film f
 
@@ -377,7 +377,7 @@ LEFT JOIN public.film_category fc
 -- LEFT JOIN: if out of category → NULL
 LEFT JOIN public.category c 
     ON fc.category_id = c.category_id 
-    AND c.name IN ('Drama', 'Travel', 'Documentary')  --putting the filter in WHERE would exclude films without categories
+    AND LOWER(c.name) IN ('drama', 'travel', 'documentary')  --putting the filter in WHERE would exclude films without categories
 
 GROUP BY f.release_year
 ORDER BY f.release_year DESC
@@ -397,18 +397,18 @@ ORDER BY f.release_year DESC
 
 WITH category_counts AS (
     SELECT f.release_year,
-           c.name AS category_name,
+           LOWER(c.name) AS category_name,
            COUNT(*) AS count_per_category
     FROM public.film f
     LEFT JOIN public.film_category fc ON f.film_id = fc.film_id
     LEFT JOIN public.category c 
-           ON fc.category_id = c.category_id AND c.name IN ('Drama','Travel','Documentary')
-    GROUP BY f.release_year, c.name
+           ON fc.category_id = c.category_id AND LOWER(c.name) IN ('drama','travel','documentary')
+    GROUP BY f.release_year, LOWER(c.name)
 )
 SELECT release_year,
-       COALESCE(MAX(CASE WHEN category_name = 'Drama' THEN count_per_category END), 0) AS number_of_drama_movies,
-       COALESCE(MAX(CASE WHEN category_name = 'Travel' THEN count_per_category END), 0) AS number_of_travel_movies,
-       COALESCE(MAX(CASE WHEN category_name = 'Documentary' THEN count_per_category END), 0) AS number_of_documentary_movies
+       COALESCE(MAX(CASE WHEN category_name = 'drama' THEN count_per_category END), 0) AS number_of_drama_movies,
+       COALESCE(MAX(CASE WHEN category_name = 'travel' THEN count_per_category END), 0) AS number_of_travel_movies,
+       COALESCE(MAX(CASE WHEN category_name = 'documentary' THEN count_per_category END), 0) AS number_of_documentary_movies
 FROM category_counts
 GROUP BY release_year
 ORDER BY release_year DESC;
@@ -434,7 +434,7 @@ SELECT
      FROM public.film f2
      JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
      JOIN public.category c2 ON fc2.category_id = c2.category_id
-     WHERE c2.name = 'Drama' AND f2.release_year = f.release_year
+     WHERE LOWER(c2.name) = 'drama' AND f2.release_year = f.release_year
     ) AS number_of_drama_movies,
 
     -- Count Travel movies per year
@@ -442,7 +442,7 @@ SELECT
      FROM public.film f2
      JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
      JOIN public.category c2 ON fc2.category_id = c2.category_id
-     WHERE c2.name = 'Travel' AND f2.release_year = f.release_year
+     WHERE LOWER(c2.name) = 'travel' AND f2.release_year = f.release_year
     ) AS number_of_travel_movies,
 
     -- Count Documentary movies per year
@@ -450,7 +450,7 @@ SELECT
      FROM public.film f2
      JOIN public.film_category fc2 ON f2.film_id = fc2.film_id
      JOIN public.category c2 ON fc2.category_id = c2.category_id
-     WHERE c2.name = 'Documentary' AND f2.release_year = f.release_year
+     WHERE LOWER(c2.name) = 'documentary' AND f2.release_year = f.release_year
     ) AS number_of_documentary_movies
 
 FROM (SELECT DISTINCT release_year FROM public.film) f
