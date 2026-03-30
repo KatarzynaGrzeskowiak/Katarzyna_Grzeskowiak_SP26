@@ -391,7 +391,6 @@ LEFT JOIN public.film_category fc
 -- LEFT JOIN: if out of category → NULL
 LEFT JOIN public.category c 
     ON fc.category_id = c.category_id 
-    AND LOWER(c.name) IN ('drama', 'travel', 'documentary')  --putting the filter in WHERE would exclude films without categories
 
 GROUP BY f.release_year
 ORDER BY f.release_year DESC
