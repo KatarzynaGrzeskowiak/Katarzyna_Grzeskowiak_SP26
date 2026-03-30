@@ -112,6 +112,7 @@ ORDER BY f.title;
 -- Store revenue is calculated based on payments handled by staff assigned to a store.
 -- Address of the store is taken from the address table via store table.
 -- Only payments from April 1st 2017 onwards are included.
+-- payment → rental → inventory → store
 
 
 -- Solution using JOIN:
@@ -119,11 +120,13 @@ SELECT
     COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
     SUM(p.amount) AS revenue
 FROM public.payment p
-INNER JOIN public.staff st
-    ON p.staff_id = st.staff_id
-INNER JOIN public.store s
-    ON st.store_id = s.store_id
-INNER JOIN public.address a
+INNER JOIN public.rental r 
+    ON p.rental_id = r.rental_id
+INNER JOIN public.inventory i 
+    ON r.inventory_id = i.inventory_id
+INNER JOIN public.store s 
+    ON i.store_id = s.store_id
+INNER JOIN public.address a 
     ON s.address_id = a.address_id
 WHERE p.payment_date >= DATE '2017-04-01'
 GROUP BY a.address, a.address2;
@@ -146,13 +149,17 @@ GROUP BY a.address, a.address2;
 
 WITH revenue_per_store AS (
     SELECT 
-        st.store_id,
+        s.store_id,
         SUM(p.amount) AS revenue
     FROM public.payment p
-    INNER JOIN public.staff st
-        ON p.staff_id = st.staff_id
+    INNER JOIN public.rental r 
+        ON p.rental_id = r.rental_id
+    INNER JOIN public.inventory i 
+        ON r.inventory_id = i.inventory_id
+    INNER JOIN public.store s 
+        ON i.store_id = s.store_id
     WHERE p.payment_date >= DATE '2017-04-01'
-    GROUP BY st.store_id
+    GROUP BY s.store_id
 )
 
 SELECT 
@@ -188,13 +195,17 @@ INNER JOIN public.store s
     ON s.address_id = a.address_id
 INNER JOIN (
     SELECT 
-        st.store_id,
+        s.store_id,
         SUM(p.amount) AS revenue
     FROM public.payment p
-    INNER JOIN public.staff st
-        ON p.staff_id = st.staff_id
+    INNER JOIN public.rental r 
+        ON p.rental_id = r.rental_id
+    INNER JOIN public.inventory i 
+        ON r.inventory_id = i.inventory_id
+    INNER JOIN public.store s 
+        ON i.store_id = s.store_id
     WHERE p.payment_date >= DATE '2017-04-01'
-    GROUP BY st.store_id
+    GROUP BY s.store_id
 ) sub
     ON sub.store_id = s.store_id;
 
