@@ -125,7 +125,7 @@ INNER JOIN public.store s
     ON st.store_id = s.store_id
 INNER JOIN public.address a
     ON s.address_id = a.address_id
-WHERE p.payment_date >= '2017-04-01'
+WHERE p.payment_date >= DATE '2017-04-01'
 GROUP BY a.address, a.address2;
 
 -- Advantages:
@@ -151,7 +151,7 @@ WITH revenue_per_store AS (
     FROM public.payment p
     INNER JOIN public.staff st
         ON p.staff_id = st.staff_id
-    WHERE p.payment_date >= '2017-04-01'
+    WHERE p.payment_date >= DATE '2017-04-01'
     GROUP BY st.store_id
 )
 
@@ -193,7 +193,7 @@ INNER JOIN (
     FROM public.payment p
     INNER JOIN public.staff st
         ON p.staff_id = st.staff_id
-    WHERE p.payment_date >= '2017-04-01'
+    WHERE p.payment_date >= DATE '2017-04-01'
     GROUP BY st.store_id
 ) sub
     ON sub.store_id = s.store_id;
@@ -530,8 +530,8 @@ LEFT JOIN public.rental rntl
     ON p.rental_id = rntl.rental_id
 LEFT JOIN public.inventory i 
     ON rntl.inventory_id = i.inventory_id
-WHERE p.payment_date >= '2017-01-01' 
-  AND p.payment_date < '2018-01-01'
+WHERE p.payment_date >= DATE '2017-01-01' 
+  AND p.payment_date < DATE '2018-01-01'
 GROUP BY s.staff_id, s.first_name, s.last_name, i.store_id
 ORDER BY total_revenue DESC
 LIMIT 3;
@@ -543,8 +543,8 @@ LIMIT 3;
 WITH payments_2017 AS (
     SELECT *
     FROM public.payment
-    WHERE payment_date >= '2017-01-01'
-      AND payment_date < '2018-01-01'
+    WHERE payment_date >= DATE '2017-01-01'
+      AND payment_date < DATE '2018-01-01'
 ),
 
 -- Step 2: Calculate total revenue per staff for 2017
@@ -608,8 +608,8 @@ INNER JOIN (
         -- taking last payment for staff
         MAX(p.payment_id) AS last_payment_id
     FROM public.payment p
-    WHERE p.payment_date >= '2017-01-01' 
-      AND p.payment_date < '2018-01-01'
+    WHERE p.payment_date >= DATE '2017-01-01' 
+      AND p.payment_date < DATE '2018-01-01'
     GROUP BY p.staff_id
 ) AS rev ON s.staff_id = rev.staff_id
 -- connect last payment to find a store
