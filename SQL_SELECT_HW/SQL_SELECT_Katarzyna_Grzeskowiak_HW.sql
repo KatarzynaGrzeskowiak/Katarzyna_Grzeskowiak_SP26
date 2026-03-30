@@ -255,7 +255,7 @@ INNER JOIN public.film_actor fa
 INNER JOIN public.actor a 
 	ON fa.actor_id = a.actor_id
 WHERE f.release_year >= 2015
-GROUP BY a.actor_id, a.first_name, a.last_name
+GROUP BY a.actor_id
 ORDER BY number_of_movies DESC
 LIMIT 5
 
