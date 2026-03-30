@@ -118,7 +118,7 @@ ORDER BY f.title;
 -- Solution using JOIN:
 SELECT 
 	a.address_id,
-    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    CONCAT(a.address, ' ', a.address2) AS full_address,
     SUM(p.amount) AS revenue
 FROM public.payment p
 INNER JOIN public.rental r 
@@ -165,7 +165,7 @@ WITH revenue_per_store AS (
 
 SELECT 
 	a.address_id,
-    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    CONCAT(a.address, ' ', a.address2) AS full_address,
     r.revenue
 FROM revenue_per_store r
 INNER JOIN public.store s
@@ -191,7 +191,7 @@ INNER JOIN public.address a
 
 SELECT 
 	a.address_id,
-    COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
+    CONCAT(a.address, ' ', a.address2) AS full_address,
     sub.revenue
 FROM public.address a
 INNER JOIN public.store s
