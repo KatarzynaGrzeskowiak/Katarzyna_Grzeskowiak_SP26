@@ -164,6 +164,7 @@ WITH revenue_per_store AS (
 )
 
 SELECT 
+	a.address_id,
     COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
     r.revenue
 FROM revenue_per_store r
