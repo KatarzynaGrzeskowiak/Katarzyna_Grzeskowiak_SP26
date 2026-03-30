@@ -190,6 +190,7 @@ INNER JOIN public.address a
 -- INNER JOIN used to include only stores with revenue
 
 SELECT 
+	a.address_id,
     COALESCE(a.address, '') || ' ' || COALESCE(a.address2, '') AS full_address,
     sub.revenue
 FROM public.address a
