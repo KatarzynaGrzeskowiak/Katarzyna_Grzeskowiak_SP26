@@ -830,8 +830,11 @@ INNER JOIN public.film_actor fa
 INNER JOIN public.film f 
     ON fa.film_id = f.film_id
 GROUP BY a.actor_id, a.first_name, a.last_name
-ORDER BY inactivity_years DESC;
+ORDER BY inactivity_years DESC
+LIMIT 1
 
+
+-- Using only JOINs, we can identify the top result with LIMIT 1, but this returns only one row and excludes other actors with the same maximum inactivity period
 
 -- Advantages:
 -- 1. Simple and readable: standard JOINs, easy to understand for devs.
@@ -842,7 +845,7 @@ ORDER BY inactivity_years DESC;
 -- 1. All logic in one query: may become harder to maintain if additional calculations are needed.
 -- 2. No reusability: cannot easily reuse MAX(f.release_year) for other calculations.
 -- Production recommendation: Suitable for production if the task is simple and only requires inactivity calculation. Efficient and straightforward.
-
+-- Using LIMIT 1 returns only a single actor and ignores cases where multiple actors share the same maximum inactivity period (ties).
 
 
 -- V1 Solution using CTE:
@@ -859,15 +862,24 @@ WITH latest_film AS (
     INNER JOIN public.film f 
         ON fa.film_id = f.film_id
     GROUP BY a.actor_id, a.first_name, a.last_name
+),
+	longest_period AS(
+	SELECT MAX(EXTRACT(YEAR FROM CURRENT_DATE) - last_year) AS max_inactivity
+	FROM latest_film
 )
+
 SELECT 
     actor_id,
     first_name,
     last_name,
     EXTRACT(YEAR FROM CURRENT_DATE) - last_year AS inactivity_years
 FROM latest_film
+CROSS JOIN longest_period lp
+WHERE EXTRACT(YEAR FROM CURRENT_DATE) - last_year = lp.max_inactivity
 ORDER BY inactivity_years DESC;
 
+
+--CROSS JOIN is used to attach a single aggregated value to all rows for comparison.
 
 -- Advantages:
 -- 1. Modular and readable: CTE separates aggregation from final calculation.
@@ -883,10 +895,14 @@ ORDER BY inactivity_years DESC;
 -- V1 Solution using Subquery:
 
 
+-- Goal: Find actors with the longest inactivity period (V1) using subquery
+
 SELECT 
     a.actor_id,
     a.first_name,
     a.last_name,
+
+    -- Calculate inactivity as difference between current year and latest film year per actor
     EXTRACT(YEAR FROM CURRENT_DATE) - (
         SELECT MAX(f.release_year)
         FROM public.film_actor fa
@@ -894,7 +910,33 @@ SELECT
             ON fa.film_id = f.film_id
         WHERE fa.actor_id = a.actor_id
     ) AS inactivity_years
+
 FROM public.actor a
+
+-- Filter only actors whose inactivity equals the global maximum inactivity
+WHERE EXTRACT(YEAR FROM CURRENT_DATE) - (
+        -- Latest film year for current actor
+        SELECT MAX(f.release_year)
+        FROM public.film_actor fa
+        INNER JOIN public.film f 
+            ON fa.film_id = f.film_id
+        WHERE fa.actor_id = a.actor_id
+    ) = (
+        -- Global maximum inactivity across all actors
+        SELECT MAX(EXTRACT(YEAR FROM CURRENT_DATE) - max_year)
+        FROM (
+            -- Subquery: get latest film year per actor
+            SELECT 
+                fa.actor_id, 
+                MAX(f.release_year) AS max_year
+            FROM public.film_actor fa
+            INNER JOIN public.film f 
+                ON fa.film_id = f.film_id
+            GROUP BY fa.actor_id
+        ) t
+)
+
+-- Order results (optional, all rows will have the same value anyway)
 ORDER BY inactivity_years DESC;
 
 
@@ -952,7 +994,6 @@ WITH actor_films AS (
     JOIN public.film f ON fa.film_id = f.film_id
 ),
 
--- CTE 2: next film year per film
 next_films AS (
     SELECT 
         af1.actor_id,
@@ -965,17 +1006,35 @@ next_films AS (
         ON af1.actor_id = af2.actor_id
        AND af2.release_year > af1.release_year
     GROUP BY af1.actor_id, af1.first_name, af1.last_name, af1.release_year
+),
+
+-- NEW: max gap per actor
+actor_gaps AS (
+    SELECT 
+        actor_id,
+        first_name,
+        last_name,
+        MAX(next_year - current_year) AS max_gap
+    FROM next_films
+    GROUP BY actor_id, first_name, last_name
+),
+
+-- NEW: global max gap
+longest_gap AS (
+    SELECT MAX(max_gap) AS max_gap_value
+    FROM actor_gaps
 )
 
--- final: calculate max gap per actor
+-- final: only actors with the longest gap
 SELECT 
-    actor_id,
-    first_name,
-    last_name,
-    MAX(next_year - current_year) AS max_gap
-FROM next_films
-GROUP BY actor_id, first_name, last_name
-ORDER BY max_gap DESC;
+    ag.actor_id,
+    ag.first_name,
+    ag.last_name,
+    ag.max_gap
+FROM actor_gaps ag
+CROSS JOIN longest_gap lg
+WHERE ag.max_gap = lg.max_gap_value
+ORDER BY ag.max_gap DESC;
 
 -- Advantages:
 -- 1. Readable and modular: separates preparation of film years (actor_films) 
@@ -992,24 +1051,50 @@ ORDER BY max_gap DESC;
 
 -- Solution with subquery
 
-SELECT 
-    a.actor_id,
-    a.first_name,
-    a.last_name,
-    MAX(f2.release_year - f1.release_year) AS max_gap
-FROM public.actor a
-JOIN public.film_actor fa1 ON a.actor_id = fa1.actor_id
-JOIN public.film f1 ON fa1.film_id = f1.film_id
-JOIN public.film_actor fa2 ON a.actor_id = fa2.actor_id
-JOIN public.film f2 ON fa2.film_id = f2.film_id
-WHERE f2.release_year = (
-    SELECT MIN(f3.release_year)
-    FROM public.film_actor fa3
-    JOIN public.film f3 ON fa3.film_id = f3.film_id
-    WHERE fa3.actor_id = a.actor_id
-      AND f3.release_year > f1.release_year
+SELECT *
+FROM (
+    SELECT 
+        a.actor_id,
+        a.first_name,
+        a.last_name,
+        MAX(f2.release_year - f1.release_year) AS max_gap
+    FROM public.actor a
+    JOIN public.film_actor fa1 ON a.actor_id = fa1.actor_id
+    JOIN public.film f1 ON fa1.film_id = f1.film_id
+    JOIN public.film_actor fa2 ON a.actor_id = fa2.actor_id
+    JOIN public.film f2 ON fa2.film_id = f2.film_id
+    WHERE f2.release_year = (
+        -- find next film after current one
+        SELECT MIN(f3.release_year)
+        FROM public.film_actor fa3
+        JOIN public.film f3 ON fa3.film_id = f3.film_id
+        WHERE fa3.actor_id = a.actor_id
+          AND f3.release_year > f1.release_year
+    )
+    GROUP BY a.actor_id, a.first_name, a.last_name
+) t
+WHERE max_gap = (
+    -- global maximum gap
+    SELECT MAX(max_gap)
+    FROM (
+        SELECT 
+            a.actor_id,
+            MAX(f2.release_year - f1.release_year) AS max_gap
+        FROM public.actor a
+        JOIN public.film_actor fa1 ON a.actor_id = fa1.actor_id
+        JOIN public.film f1 ON fa1.film_id = f1.film_id
+        JOIN public.film_actor fa2 ON a.actor_id = fa2.actor_id
+        JOIN public.film f2 ON fa2.film_id = f2.film_id
+        WHERE f2.release_year = (
+            SELECT MIN(f3.release_year)
+            FROM public.film_actor fa3
+            JOIN public.film f3 ON fa3.film_id = f3.film_id
+            WHERE fa3.actor_id = a.actor_id
+              AND f3.release_year > f1.release_year
+        )
+        GROUP BY a.actor_id
+    ) sub
 )
-GROUP BY a.actor_id, a.first_name, a.last_name
 ORDER BY max_gap DESC;
 
 -- Advantages:
