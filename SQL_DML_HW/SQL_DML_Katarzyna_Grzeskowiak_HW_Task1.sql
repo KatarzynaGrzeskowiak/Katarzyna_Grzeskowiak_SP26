@@ -31,17 +31,19 @@ FROM (
 ) AS v(title, release_year, rental_rate, rental_duration)
 
 JOIN public.language l 
-    ON l.name = 'English'
+    ON LOWER(l.name) = 'english'
     
 --checking duplicates
 WHERE NOT EXISTS (
     SELECT 1 
     FROM public.film f 
-    WHERE f.title = v.title 
+    WHERE LOWER(f.title) = LOWER(v.title) 
       AND f.release_year = v.release_year
 )
 
 RETURNING *;
+
+COMMIT;
 
 --ROLLBACK -- is used to undo all changes made since the last BEGIN, restoring the previous state of the database.
 --COMMIT; --  is used to permanently save all changes made in the transaction.
@@ -127,7 +129,7 @@ WHERE NOT EXISTS (
 RETURNING *;
 
 -- ROLLBACK
--- COMMIT;
+COMMIT;
 
 
 -- Insert into film_actor: 
@@ -275,6 +277,13 @@ WHERE c.customer_id = (
        AND COUNT(DISTINCT p.payment_id) >= 43
     LIMIT 1
 )
+AND NOT EXISTS (
+    SELECT 1
+    FROM public.customer c2
+    WHERE LOWER(c2.first_name) = 'katarzyna'
+      AND LOWER(c2.last_name) = 'grzeskowiak'
+      OR LOWER(c2.email) = 'tabita33@gmail.com'
+);
 
 RETURNING *;
 
@@ -426,7 +435,18 @@ SELECT
     r.customer_id,
     r.staff_id,
     r.rental_id,
-    f.rental_rate,
+	CASE
+	    WHEN (r.return_date::date - r.rental_date::date) > (f.rental_duration * 3)
+	        THEN f.replacement_cost
+	
+	    WHEN (r.return_date::date - r.rental_date::date) <= f.rental_duration
+	        THEN f.rental_rate
+	
+	    ELSE 
+	        f.rental_rate + (
+	            (r.return_date::date - r.rental_date::date) - f.rental_duration
+	        )
+	END,
     DATE '2017-01-10'
 FROM public.rental r
 JOIN public.inventory i ON i.inventory_id = r.inventory_id
