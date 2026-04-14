@@ -122,8 +122,8 @@ FROM (
 WHERE NOT EXISTS (
     SELECT 1
     FROM public.actor a
-    WHERE a.first_name = v.first_name
-      AND a.last_name = v.last_name
+    WHERE LOWER(a.first_name) = LOWER(v.first_name)
+      AND LOWER(a.last_name) = LOWER(v.last_name)
 )
 
 RETURNING *;
@@ -283,7 +283,7 @@ AND NOT EXISTS (
     WHERE LOWER(c2.first_name) = 'katarzyna'
       AND LOWER(c2.last_name) = 'grzeskowiak'
       OR LOWER(c2.email) = 'tabita33@gmail.com'
-);
+)
 
 RETURNING *;
 
