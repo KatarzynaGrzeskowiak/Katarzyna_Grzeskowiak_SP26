@@ -5,10 +5,8 @@
 
 
 -- Connect manually, then:
--- DROP ensure reusability if schema exists
-DROP SCHEMA IF EXISTS campaign CASCADE;
 
-CREATE SCHEMA campaign;
+CREATE SCHEMA IF NOT EXISTS campaign;
 SET search_path TO campaign;
 
 -- SET search_path defines the default schema for the session.
@@ -83,7 +81,7 @@ CREATE TABLE IF NOT EXISTS candidate (
 	-- whether a candidate meets legal requirements,
 	-- leading to incomplete and unreliable data.
 
-    CONSTRAINT chk_birth_date CHECK (birth_date > '1926-01-01')
+    CONSTRAINT chk_birth_date CHECK (birth_date > DATE '1926-01-01')
     -- Prevents invalid historical dates
     -- Wrong data type risk: using VARCHAR would break date comparisons
     -- The general requirement specifies that dates should be greater than January 1, 2000.
@@ -100,7 +98,7 @@ CREATE TABLE IF NOT EXISTS election (
     election_date DATE NOT NULL,
     type VARCHAR(50),
 
-    CONSTRAINT chk_election_date CHECK (election_date > '2000-01-01')
+    CONSTRAINT chk_election_date CHECK (election_date > DATE '2000-01-01')
     -- Prevents inserting unrealistic past elections
 );
 
@@ -207,7 +205,7 @@ CREATE TABLE IF NOT EXISTS event (
 
     FOREIGN KEY (campaign_id) REFERENCES campaign(campaign_id),
 
-    CONSTRAINT chk_event_date CHECK (event_date > '2000-01-01')
+    CONSTRAINT chk_event_date CHECK (event_date > DATE '2000-01-01')
 );
 
 -- DONATION
@@ -247,7 +245,7 @@ CREATE TABLE IF NOT EXISTS expense (
     FOREIGN KEY (category_id) REFERENCES category(category_id),
 
     CONSTRAINT chk_expense_amount CHECK (amount >= 0),
-    CONSTRAINT chk_expense_date CHECK (expense_date >= '2000-01-01')
+    CONSTRAINT chk_expense_date CHECK (expense_date >= DATE '2000-01-01')
 );
 
 
@@ -284,7 +282,7 @@ CREATE TABLE IF NOT EXISTS survey (
 
     CONSTRAINT chk_sample CHECK (sample_size > 0),
     CONSTRAINT chk_survey_date CHECK (
-    survey_date >= '2000-01-01' 
+    survey_date >= DATE '2000-01-01' 
     AND survey_date <= CURRENT_DATE
 	)
 	-- The CHECK constraint named chk_survey_date is applied to the survey_date column
@@ -400,8 +398,8 @@ AND NOT EXISTS (
 -- =========================
 INSERT INTO political_party (name, founded_date)
 VALUES 
-('Green Future Party', '2010-05-23'),
-('Heritage and Liberty Party', '2015-06-06')
+('Green Future Party', DATE '2010-05-23'),
+('Heritage and Liberty Party', DATE '2015-06-06')
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -409,8 +407,8 @@ ON CONFLICT DO NOTHING;
 -- =========================
 INSERT INTO candidate (first_name, last_name, birth_date)
 VALUES 
-('Anna', 'Kowalska', '1980-05-10'),
-('Jan', 'Nowak', '1977-02-06')
+('Anna', 'Kowalska', DATE '1980-05-10'),
+('Jan', 'Nowak', DATE '1977-02-06')
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -418,8 +416,8 @@ ON CONFLICT DO NOTHING;
 -- =========================
 INSERT INTO election (name, election_date, type)
 VALUES 
-('Parliamentary 2024', '2024-06-01', 'National'),
-('Local Elections 2025', '2025-11-15', 'Local')
+('Parliamentary 2024', DATE '2024-06-01', 'National'),
+('Local Elections 2025', DATE '2025-11-15', 'Local')
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -454,7 +452,7 @@ ON CONFLICT DO NOTHING;
 -- AFFILIATION
 -- =========================
 INSERT INTO affiliation (candidate_id, party_id, start_date, end_date)
-SELECT c.candidate_id, p.party_id, '2020-01-01', '2022-12-31'
+SELECT c.candidate_id, p.party_id, DATE '2020-01-01', DATE '2022-12-31'
 FROM candidate c
 JOIN political_party p ON p.name = 'Green Future Party'
 WHERE c.first_name = 'Anna'
@@ -464,7 +462,7 @@ ON CONFLICT DO NOTHING;
 -- CAMPAIGN
 -- =========================
 INSERT INTO campaign (candidate_id, election_id, start_date, end_date, budget)
-SELECT c.candidate_id, e.election_id, '2024-03-01', '2024-06-01', 50000.00
+SELECT c.candidate_id, e.election_id, DATE '2024-03-01', DATE '2024-06-01', 50000.00
 FROM candidate c
 JOIN election e ON e.name = 'Parliamentary 2024'
 WHERE c.first_name = 'Anna'
@@ -474,7 +472,7 @@ ON CONFLICT DO NOTHING;
 -- EVENT
 -- =========================
 INSERT INTO event (campaign_id, name, event_type, event_date)
-SELECT campaign_id, 'Rally Warsaw', 'Rally', '2024-04-01'
+SELECT campaign_id, 'Rally Warsaw', 'Rally', DATE '2024-04-01'
 FROM campaign
 WHERE NOT EXISTS (
     SELECT 1 FROM event WHERE name = 'Rally Warsaw'
@@ -494,16 +492,16 @@ ON CONFLICT DO NOTHING;
 -- DONATION
 -- =========================
 INSERT INTO donation (donor_id, campaign_id, amount, donation_date)
-SELECT d.donor_id, c.campaign_id, 500.00, '2024-03-15'
+SELECT d.donor_id, c.campaign_id, 500.00, DATE '2024-03-15'
 FROM donor d
-JOIN campaign c ON c.start_date = '2024-03-01'
+JOIN campaign c ON c.start_date = DATE '2024-03-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
 -- EXPENSE
 -- =========================
 INSERT INTO expense (campaign_id, category_id, description, amount, expense_date)
-SELECT c.campaign_id, cat.category_id, 'Poster printing', 1000.00, '2024-03-20'
+SELECT c.campaign_id, cat.category_id, 'Poster printing', 1000.00, DATE '2024-03-20'
 FROM campaign c
 JOIN category cat ON cat.name = 'Advertising'
 ON CONFLICT DO NOTHING;
@@ -512,7 +510,7 @@ ON CONFLICT DO NOTHING;
 -- SURVEY
 -- =========================
 INSERT INTO survey (campaign_id, region_id, survey_date, sample_size)
-SELECT c.campaign_id, r.region_id, '2024-04-01', 500
+SELECT c.campaign_id, r.region_id, DATE '2024-04-01', 500
 FROM campaign c
 JOIN region r ON r.name = 'Masovia'
 ON CONFLICT DO NOTHING;
@@ -556,55 +554,55 @@ ON CONFLICT DO NOTHING;
 
 -- Add timestamp to ALL tables
 ALTER TABLE country
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE region
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE political_party
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE candidate
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE election
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE category
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE donor
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE volunteer
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE affiliation
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE campaign
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE event
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE donation
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE expense
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE event_participation
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE survey
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE survey_result
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 ALTER TABLE campaign_result
-ADD COLUMN record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
+ADD COLUMN IF NOT EXISTS record_ts DATE NOT NULL DEFAULT CURRENT_DATE;
 
 -- The record_ts column was added to all tables to store the timestamp of record creation.
 -- The column is defined as NOT NULL with a default value of CURRENT_DATE,
@@ -626,7 +624,7 @@ FROM information_schema.columns
 WHERE table_schema = 'campaign'
   AND column_name = 'record_ts';
 
--- list of tabels in which record_ts column is missing
+-- list of tables in which record_ts column is missing
 SELECT t.table_name
 FROM information_schema.tables t
 LEFT JOIN information_schema.columns c
