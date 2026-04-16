@@ -1,9 +1,16 @@
--- Create database
-CREATE DATABASE political_campaign_db;
+-- Create database:
+
+-- Database should be created manually before running the script
+-- CREATE DATABASE political_campaign_db;
+
 
 -- Connect manually, then:
-CREATE SCHEMA IF NOT EXISTS campaign;
+-- DROP ensure reusability if schema exists
+DROP SCHEMA IF EXISTS campaign CASCADE;
+
+CREATE SCHEMA campaign;
 SET search_path TO campaign;
+
 -- SET search_path defines the default schema for the session.
 -- It allows creating and querying tables without specifying schema name explicitly.
 -- Without this, objects would be created in the default 'public' schema,
@@ -23,7 +30,7 @@ SET search_path TO campaign;
 
 -- Parent Tables:
 -- COUNTRY
-CREATE TABLE country (
+CREATE TABLE IF NOT EXISTS country (
     country_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE
     -- UNIQUE prevents duplicate countries
@@ -36,7 +43,7 @@ CREATE TABLE country (
 );
 
 -- REGION
-CREATE TABLE region (
+CREATE TABLE IF NOT EXISTS region (
     region_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     country_id INTEGER NOT NULL,
@@ -52,7 +59,7 @@ CREATE TABLE region (
 );
 
 -- POLITICAL PARTY
-CREATE TABLE political_party (
+CREATE TABLE IF NOT EXISTS political_party (
     party_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL UNIQUE,
     -- NOT NULL constraint is applied to the 'name' column,
@@ -64,7 +71,7 @@ CREATE TABLE political_party (
 );
 
 -- CANDIDATE
-CREATE TABLE candidate (
+CREATE TABLE IF NOT EXISTS candidate (
     candidate_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
@@ -87,7 +94,7 @@ CREATE TABLE candidate (
 );
 
 -- ELECTION
-CREATE TABLE election (
+CREATE TABLE IF NOT EXISTS election (
     election_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     election_date DATE NOT NULL,
@@ -98,7 +105,7 @@ CREATE TABLE election (
 );
 
 -- CATEGORY
-CREATE TABLE category (
+CREATE TABLE IF NOT EXISTS category (
     category_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE
     -- The UNIQUE constraint is applied to the 'name' column
@@ -108,7 +115,7 @@ CREATE TABLE category (
 );
 
 -- DONOR
-CREATE TABLE donor (
+CREATE TABLE IF NOT EXISTS donor (
     donor_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name VARCHAR(150) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
@@ -124,7 +131,7 @@ CREATE TABLE donor (
 );
 
 -- VOLUNTEER
-CREATE TABLE volunteer (
+CREATE TABLE IF NOT EXISTS volunteer (
     volunteer_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
@@ -135,7 +142,7 @@ CREATE TABLE volunteer (
 -- Child tables:
 
 -- AFFILIATION
-CREATE TABLE affiliation (
+CREATE TABLE IF NOT EXISTS affiliation (
     affiliation_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     candidate_id INTEGER NOT NULL,
     party_id INTEGER NOT NULL,
@@ -153,7 +160,7 @@ CREATE TABLE affiliation (
 );
 
 -- CAMPAIGN
-CREATE TABLE campaign (
+CREATE TABLE IF NOT EXISTS campaign (
     campaign_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     candidate_id INTEGER NOT NULL,
     election_id INTEGER NOT NULL,
@@ -178,7 +185,7 @@ CREATE TABLE campaign (
 );
 
 -- EVENT
-CREATE TABLE event (
+CREATE TABLE IF NOT EXISTS event (
     event_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     campaign_id INTEGER NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -204,7 +211,7 @@ CREATE TABLE event (
 );
 
 -- DONATION
-CREATE TABLE donation (
+CREATE TABLE IF NOT EXISTS donation (
     donation_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     donor_id INTEGER NOT NULL,
     campaign_id INTEGER NOT NULL,
@@ -224,7 +231,7 @@ CREATE TABLE donation (
 );
 
 -- EXPENSE
-CREATE TABLE expense (
+CREATE TABLE IF NOT EXISTS expense (
     expense_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     campaign_id INTEGER NOT NULL,
     category_id INTEGER NOT NULL,
@@ -246,7 +253,7 @@ CREATE TABLE expense (
 
 -- Final tables:
 -- EVENT PARTICIPATION (M:N)
-CREATE TABLE event_participation (
+CREATE TABLE IF NOT EXISTS event_participation (
     event_id INTEGER,
     volunteer_id INTEGER,
     role VARCHAR(50) NOT NULL,
@@ -258,7 +265,7 @@ CREATE TABLE event_participation (
 );
 
 -- SURVEY
-CREATE TABLE survey (
+CREATE TABLE IF NOT EXISTS survey (
     survey_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     campaign_id INTEGER NOT NULL,
     region_id INTEGER NOT NULL,
@@ -288,7 +295,7 @@ CREATE TABLE survey (
 );
 
 -- SURVEY RESULT
-CREATE TABLE survey_result (
+CREATE TABLE IF NOT EXISTS survey_result (
     survey_result_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     survey_id INTEGER NOT NULL,
     candidate_id INTEGER NOT NULL,
@@ -313,7 +320,7 @@ CREATE TABLE survey_result (
 );
 
 -- CAMPAIGN RESULT
-CREATE TABLE campaign_result (
+CREATE TABLE IF NOT EXISTS campaign_result (
     campaign_result_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     campaign_id INTEGER NOT NULL,
     -- The campaign_id column is defined as NOT NULL because each record
