@@ -362,27 +362,27 @@ ON CONFLICT DO NOTHING;
 INSERT INTO region (name, country_id)
 SELECT 'Masovia', country_id
 FROM country
-WHERE name = 'Poland'
+WHERE LOWER(name) = 'poland'
 AND NOT EXISTS (
-    SELECT 1 FROM region WHERE name = 'Masovia'
+    SELECT 1 FROM region WHERE LOWER(name) = 'masovia'
 );
 
 -- Insert Lesser Poland
 INSERT INTO region (name, country_id)
 SELECT 'Lesser Poland', country_id
 FROM country
-WHERE name = 'Poland'
+WHERE LOWER(name) = 'poland'
 AND NOT EXISTS (
-    SELECT 1 FROM region WHERE name = 'Lesser Poland'
+    SELECT 1 FROM region WHERE LOWER(name) = 'lesser poland'
 );
 
 -- Insert Bavaria
 INSERT INTO region (name, country_id)
 SELECT 'Bavaria', country_id
 FROM country
-WHERE name = 'Germany'
+WHERE LOWER(name) = 'germany'
 AND NOT EXISTS (
-    SELECT 1 FROM region WHERE name = 'Bavaria'
+    SELECT 1 FROM region WHERE LOWER(name) = 'bavaria'
 );
 
 -- Region records are inserted using a SELECT statement to dynamically retrieve
@@ -454,8 +454,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO affiliation (candidate_id, party_id, start_date, end_date)
 SELECT c.candidate_id, p.party_id, DATE '2020-01-01', DATE '2022-12-31'
 FROM candidate c
-JOIN political_party p ON p.name = 'Green Future Party'
-WHERE c.first_name = 'Anna'
+JOIN political_party p ON LOWER(p.name) = 'green future party'
+WHERE LOWER(c.first_name) = 'anna'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -464,8 +464,8 @@ ON CONFLICT DO NOTHING;
 INSERT INTO campaign (candidate_id, election_id, start_date, end_date, budget)
 SELECT c.candidate_id, e.election_id, DATE '2024-03-01', DATE '2024-06-01', 50000.00
 FROM candidate c
-JOIN election e ON e.name = 'Parliamentary 2024'
-WHERE c.first_name = 'Anna'
+JOIN election e ON LOWER(e.name) = 'parliamentary 2024'
+WHERE LOWER(c.first_name) = 'anna'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -475,7 +475,7 @@ INSERT INTO event (campaign_id, name, event_type, event_date)
 SELECT campaign_id, 'Rally Warsaw', 'Rally', DATE '2024-04-01'
 FROM campaign
 WHERE NOT EXISTS (
-    SELECT 1 FROM event WHERE name = 'Rally Warsaw'
+    SELECT 1 FROM event WHERE LOWER(name) = 'rally warsaw'
 );
 
 
@@ -485,7 +485,7 @@ WHERE NOT EXISTS (
 INSERT INTO event_participation (event_id, volunteer_id, role)
 SELECT e.event_id, v.volunteer_id, 'Organizer'
 FROM event e
-JOIN volunteer v ON v.first_name = 'Piotr'
+JOIN volunteer v ON LOWER(v.first_name) = 'piotr'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -503,7 +503,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO expense (campaign_id, category_id, description, amount, expense_date)
 SELECT c.campaign_id, cat.category_id, 'Poster printing', 1000.00, DATE '2024-03-20'
 FROM campaign c
-JOIN category cat ON cat.name = 'Advertising'
+JOIN category cat ON LOWER(cat.name) = 'advertising'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -512,7 +512,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO survey (campaign_id, region_id, survey_date, sample_size)
 SELECT c.campaign_id, r.region_id, DATE '2024-04-01', 500
 FROM campaign c
-JOIN region r ON r.name = 'Masovia'
+JOIN region r ON LOWER(r.name) = 'masovia'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -521,7 +521,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO survey_result (survey_id, candidate_id, support_percent)
 SELECT s.survey_id, c.candidate_id, 45.5
 FROM survey s
-JOIN candidate c ON c.first_name = 'Anna'
+JOIN candidate c ON LOWER(c.first_name) = 'anna'
 ON CONFLICT DO NOTHING;
 
 -- =========================
