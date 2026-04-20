@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS candidate (
 	-- whether a candidate meets legal requirements,
 	-- leading to incomplete and unreliable data.
 
-    CONSTRAINT chk_birth_date CHECK (birth_date > DATE '1926-01-01')
+    CONSTRAINT chk_birth_date CHECK (birth_date > DATE '1926-01-01'),
     -- Prevents invalid historical dates
     -- Wrong data type risk: using VARCHAR would break date comparisons
     -- The general requirement specifies that dates should be greater than January 1, 2000.
@@ -89,6 +89,10 @@ CREATE TABLE IF NOT EXISTS candidate (
 	-- Birth dates must reflect real-world values, and restricting them to dates after 2000
 	-- would exclude valid candidates who are older than 25 years.
 	-- Instead, a more appropriate constraint is used to ensure realistic historical values.
+    CONSTRAINT uq_candidate UNIQUE (first_name, last_name, birth_date)
+    -- Added UNIQUE constraint on (first_name, last_name, birth_date)
+	-- in the candidate table to prevent duplicate records of the same person
+	-- and ensure data integrity at the database level.
 );
 
 -- ELECTION
@@ -98,8 +102,10 @@ CREATE TABLE IF NOT EXISTS election (
     election_date DATE NOT NULL,
     type VARCHAR(50),
 
-    CONSTRAINT chk_election_date CHECK (election_date > DATE '2000-01-01')
+    CONSTRAINT chk_election_date CHECK (election_date > DATE '2000-01-01'),
     -- Prevents inserting unrealistic past elections
+    CONSTRAINT uq_election UNIQUE (name, election_date)
+    -- Prevents duplicate elections with the same name and date
 );
 
 -- CATEGORY
@@ -154,7 +160,13 @@ CREATE TABLE IF NOT EXISTS affiliation (
     end_date DATE,
 
     FOREIGN KEY (candidate_id) REFERENCES candidate(candidate_id),
-    FOREIGN KEY (party_id) REFERENCES political_party(party_id)
+    FOREIGN KEY (party_id) REFERENCES political_party(party_id),
+    CONSTRAINT uq_affiliation UNIQUE (candidate_id, party_id, start_date)
+    -- A UNIQUE constraint is added on (candidate_id, party_id, start_date)
+	-- to prevent duplicate affiliation records.
+	-- Without this, the same candidate could be assigned to the same party
+	-- multiple times with the same start date, resulting in redundant
+	-- and inconsistent data.
 );
 
 -- CAMPAIGN
@@ -178,8 +190,13 @@ CREATE TABLE IF NOT EXISTS campaign (
     FOREIGN KEY (candidate_id) REFERENCES candidate(candidate_id),
     FOREIGN KEY (election_id) REFERENCES election(election_id),
 
-    CONSTRAINT chk_budget CHECK (budget >= 0)
+    CONSTRAINT chk_budget CHECK (budget >= 0),
     -- Prevents negative financial values
+    CONSTRAINT uq_campaign UNIQUE (candidate_id, election_id)
+    -- A UNIQUE constraint is added on (candidate_id, election_id)
+	-- to prevent duplicate campaign records.
+	-- Without this, the same candidate could have multiple campaigns
+	-- for the same election, leading to inconsistent and redundant data.
 );
 
 -- EVENT
@@ -456,6 +473,8 @@ SELECT c.candidate_id, p.party_id, DATE '2020-01-01', DATE '2022-12-31'
 FROM candidate c
 JOIN political_party p ON LOWER(p.name) = 'green future party'
 WHERE LOWER(c.first_name) = 'anna'
+	AND LOWER(c.last_name) = 'kowalska'
+	AND c.birth_date = DATE '1980-05-10'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -466,18 +485,35 @@ SELECT c.candidate_id, e.election_id, DATE '2024-03-01', DATE '2024-06-01', 5000
 FROM candidate c
 JOIN election e ON LOWER(e.name) = 'parliamentary 2024'
 WHERE LOWER(c.first_name) = 'anna'
+	AND LOWER(c.last_name) = 'kowalska'
+	AND c.birth_date = DATE '1980-05-10'
 ON CONFLICT DO NOTHING;
 
 -- =========================
 -- EVENT
 -- =========================
 INSERT INTO event (campaign_id, name, event_type, event_date)
-SELECT campaign_id, 'Rally Warsaw', 'Rally', DATE '2024-04-01'
-FROM campaign
-WHERE NOT EXISTS (
-    SELECT 1 FROM event WHERE LOWER(name) = 'rally warsaw'
-);
-
+SELECT c.campaign_id, 'Rally Warsaw', 'Rally', DATE '2024-04-01'
+FROM campaign c
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election e ON e.election_id = c.election_id
+WHERE LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
+ -- campaign_id is derived by uniquely identifying a campaign
+-- using candidate and election.
+-- This ensures that the event is assigned to the correct campaign
+-- and avoids unintentionally creating records for all campaigns.
+ -- Election is identified using both name and election_date,
+-- as the name alone may not be unique.
+-- This ensures accurate and unambiguous selection of records.
+  AND NOT EXISTS (
+      SELECT 1 FROM event ev
+      WHERE ev.campaign_id = c.campaign_id
+        AND LOWER(ev.name) = 'rally warsaw'
+  );
 
 -- =========================
 -- EVENT PARTICIPATION
@@ -485,7 +521,19 @@ WHERE NOT EXISTS (
 INSERT INTO event_participation (event_id, volunteer_id, role)
 SELECT e.event_id, v.volunteer_id, 'Organizer'
 FROM event e
-JOIN volunteer v ON LOWER(v.first_name) = 'piotr'
+JOIN campaign c ON c.campaign_id = e.campaign_id
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election el ON el.election_id = c.election_id
+JOIN volunteer v 
+  ON LOWER(v.first_name) = 'piotr'
+ AND LOWER(v.last_name) = 'malinowski'
+ AND LOWER(v.email) = 'piotr@example.com'
+WHERE LOWER(e.name) = 'rally warsaw'
+  AND LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(el.name) = 'parliamentary 2024'
+  AND el.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -494,7 +542,15 @@ ON CONFLICT DO NOTHING;
 INSERT INTO donation (donor_id, campaign_id, amount, donation_date)
 SELECT d.donor_id, c.campaign_id, 500.00, DATE '2024-03-15'
 FROM donor d
-JOIN campaign c ON c.start_date = DATE '2024-03-01'
+JOIN campaign c ON TRUE
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election e ON e.election_id = c.election_id
+WHERE LOWER(d.email) = 'jan@example.com'
+  AND LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -504,6 +560,13 @@ INSERT INTO expense (campaign_id, category_id, description, amount, expense_date
 SELECT c.campaign_id, cat.category_id, 'Poster printing', 1000.00, DATE '2024-03-20'
 FROM campaign c
 JOIN category cat ON LOWER(cat.name) = 'advertising'
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election e ON e.election_id = c.election_id
+WHERE LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -513,6 +576,13 @@ INSERT INTO survey (campaign_id, region_id, survey_date, sample_size)
 SELECT c.campaign_id, r.region_id, DATE '2024-04-01', 500
 FROM campaign c
 JOIN region r ON LOWER(r.name) = 'masovia'
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election e ON e.election_id = c.election_id
+WHERE LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
@@ -521,15 +591,29 @@ ON CONFLICT DO NOTHING;
 INSERT INTO survey_result (survey_id, candidate_id, support_percent)
 SELECT s.survey_id, c.candidate_id, 45.5
 FROM survey s
-JOIN candidate c ON LOWER(c.first_name) = 'anna'
+JOIN campaign cam ON cam.campaign_id = s.campaign_id
+JOIN candidate c ON c.candidate_id = cam.candidate_id
+JOIN election e ON e.election_id = cam.election_id
+WHERE LOWER(c.first_name) = 'anna'
+  AND LOWER(c.last_name) = 'kowalska'
+  AND c.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- =========================
 -- CAMPAIGN RESULT
 -- =========================
 INSERT INTO campaign_result (campaign_id, votes_count, percentage)
-SELECT campaign_id, 105000, 52.00
-FROM campaign
+SELECT c.campaign_id, 105000, 52.00
+FROM campaign c
+JOIN candidate ca ON ca.candidate_id = c.candidate_id
+JOIN election e ON e.election_id = c.election_id
+WHERE LOWER(ca.first_name) = 'anna'
+  AND LOWER(ca.last_name) = 'kowalska'
+  AND ca.birth_date = DATE '1980-05-10'
+  AND LOWER(e.name) = 'parliamentary 2024'
+  AND e.election_date = DATE '2024-06-01'
 ON CONFLICT DO NOTHING;
 
 -- Primary keys are generated automatically using IDENTITY columns.
