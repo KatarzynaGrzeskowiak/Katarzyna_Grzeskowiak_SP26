@@ -119,7 +119,6 @@ AND customer_id = 1
 
 REVOKE INSERT ON TABLE rental FROM rental;
 
-
 -- Try inserting a new row (this should be denied)
 -- If the user belongs to the "rental" role, this operation will fail
 INSERT INTO rental(rental_date, inventory_id, customer_id, staff_id)
@@ -150,3 +149,57 @@ HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
 -- Create a personalized role for an existing customer
 -- Format: client_firstname_lastname
 CREATE ROLE client_mary_smith LOGIN;
+
+
+
+
+-- Task 3. Implement row-level security
+
+
+-- Enable RLS on rental table
+ALTER TABLE rental ENABLE ROW LEVEL SECURITY;
+
+-- Enable RLS on payment table
+ALTER TABLE payment ENABLE ROW LEVEL SECURITY;
+
+
+--I assume your logged-in user is linked to customer_id
+
+
+-- Allow users to see only their own rental records
+CREATE POLICY rental_owner_policy
+ON rental
+FOR SELECT
+USING (customer_id = current_setting('app.current_customer')::INT);
+
+-- Allow users to see only their own payment records
+CREATE POLICY payment_owner_policy
+ON payment
+FOR SELECT
+USING (customer_id = current_setting('app.current_customer')::INT);
+
+-- give client Mary Smith access to see payment table
+GRANT SELECT ON rental TO client_mary_smith;
+GRANT SELECT ON payment TO client_mary_smith;
+--check current user - on postgres its not working in case it is superuser
+SELECT current_user;
+
+-- switch to clinet user
+SET ROLE client_mary_smith;
+
+-- Set current user context (example customer_id = 1) - simulate login identity
+SET app.current_customer = '1';
+
+--Demonstrate allowed access (SUCCESS CASE)
+-- Return ONLY customer_id = 1 data
+SELECT * FROM rental;
+
+SELECT * FROM payment;
+
+--Demonstrate denied access (other users’ data blocked)
+-- Will NOT show any data
+SELECT * FROM rental WHERE customer_id = 2;
+
+SELECT * FROM payment WHERE customer_id = 2;
+
+
