@@ -1,0 +1,152 @@
+--Task 2. Implement role-based authentication model for dvd_rental database
+
+--2.1. Create a new user with the username "rentaluser" and the password "rentalpassword". Give the user the ability to connect to the database but no other permissions.
+
+-- Create the user with login ability
+CREATE ROLE rentaluser
+WITH LOGIN
+PASSWORD 'rentalpassword';
+
+-- Allow the user to connect to the database
+GRANT CONNECT ON DATABASE dvdrental TO rentaluser;
+
+-- Ensure no access to schema objects (optional but recommended for strict restriction)
+REVOKE ALL ON SCHEMA public FROM rentaluser;
+
+
+
+--2.2 Grant "rentaluser" permission allows reading data from the "customer" table. Сheck to make sure this permission works correctly: write a SQL query to select all customers.
+
+--Grant SELECT permission on customer
+GRANT SELECT ON TABLE customer TO rentaluser;
+
+--Verify permission works
+
+--switch to rentaluser
+SET ROLE rentaluser;
+--check if query work
+SELECT * FROM customer;
+
+--check if query work  -> error permission denied for table actor
+SELECT * FROM actor;
+
+--After switching to this role, a query retrieving all records from the customer table executed successfully, confirming that the permission works as expected.
+--Attempts to access other tables resulted in permission errors, which verifies that access is properly restricted.
+
+
+
+--2.3 Create a new user group called "rental" and add "rentaluser" to the group. 
+
+
+-- Create a new role "rental" that will act as a user group
+-- This role does not have LOGIN privilege, so it cannot be used to connect directly
+-- It is used to group users and manage permissions collectively
+CREATE ROLE rental;
+
+
+-- Add "rentaluser" to the "rental" group
+-- This allows the user to inherit any privileges assigned to the "rental" role
+GRANT rental TO rentaluser;
+
+
+
+--2.4 Grant the "rental" group INSERT and UPDATE permissions for the "rental" table. Insert a new row and update one existing row in the "rental" table under that role. 
+
+-- Grant INSERT and UPDATE privileges on the "rental" table to the "rental" group
+-- This allows all users in the group to add new records and modify existing ones
+GRANT SELECT, INSERT, UPDATE ON TABLE rental TO rental;
+
+
+-- The task required granting only INSERT and UPDATE privileges for the 'rental' role.
+-- However, during testing, the UPDATE operation was blocked with a "permission denied" error.
+-- In PostgreSQL, UPDATE operations may require SELECT privileges internally,
+-- because the database needs to read the existing row before modifying it.
+-- For this reason, SELECT privilege was additionally granted to ensure that
+-- the UPDATE operation works correctly.
+-- This change was necessary to maintain functional integrity of the operation
+-- while still keeping privileges as restricted as possible.
+
+--During testing, an error occurred due to missing privileges on the sequence used for auto-generating primary keys. 
+--In PostgreSQL, granting INSERT on a table does not automatically grant access to its underlying sequence. 
+--Therefore, USAGE and SELECT permissions were granted on the sequence to allow proper insertion of new records.
+--To get the name <table_name>_<column_name>_seq we can also use below query:
+SELECT * FROM pg_sequences
+
+
+-- Grant sequence permissions (required for auto-increment ID)
+GRANT USAGE, SELECT ON SEQUENCE rental_rental_id_seq TO rental;
+-- USAGE allows the role to call nextval(), which generates the next ID value
+-- Without this permission, INSERT operations will fail when trying to assign a new primary key
+-- SELECT allows the role to read the current value of the sequence (currval)
+-- This can be required internally during INSERT operations or for retrieving generated IDs
+
+-- The UPDATE operation failed with "permission denied for table rental"
+-- because the role did not have USAGE privilege on the 'public' schema.
+-- In PostgreSQL, table-level privileges (e.g. UPDATE) are not sufficient on their own.
+-- Access to the schema is also required.
+--
+-- To fix the issue, the following permission was granted:
+GRANT USAGE ON SCHEMA public TO rental;
+
+-- After adding this, the UPDATE operation works correctly.
+
+-- Switch to rentaluser role to simulate group permissions
+SET ROLE rentaluser;
+SET ROLE postgres;
+--query to see currect user
+SELECT current_user;
+
+-- Insert a new row into the rental table
+-- Only required columns are provided 
+INSERT INTO rental (rental_date, inventory_id, customer_id, staff_id)
+VALUES (NOW(), 1, 1, 1);
+
+--query to check if insert work correct
+SELECT * FROM rental
+WHERE inventory_id = 1
+AND customer_id = 1
+
+-- Update an existing row in the rental table
+-- Example: set return_date for one rental record
+UPDATE rental
+SET return_date = NOW()
+WHERE inventory_id = 1
+AND customer_id = 1
+
+
+
+-- 2.5 Revoke the "rental" group's INSERT permission for the "rental" table. Try to insert new rows into the "rental" table make sure this action is denied.
+
+REVOKE INSERT ON TABLE rental FROM rental;
+
+
+-- Try inserting a new row (this should be denied)
+-- If the user belongs to the "rental" role, this operation will fail
+INSERT INTO rental(rental_date, inventory_id, customer_id, staff_id)
+VALUES (NOW(), 1, 1, 1)
+-- Expected result:
+-- ERROR: permission denied for table rental
+--Without revoking the permission, the INSERT operation would be allowed and a new row would be successfully added to the table.
+
+
+-- 2.6 Create a personalized role for any customer already existing in the dvd_rental database. 
+-- The name of the role name must be client_{first_name}_{last_name} (omit curly brackets). The customer's payment and rental history must not be empty. 
+
+
+-- Steps:
+-- 1. Choose a customer who has payment and rental history
+-- 2. Create a role named client_firstname_lastname
+
+
+-- Find customers who have both rental and payment history
+SELECT c.customer_id, c.first_name, c.last_name
+FROM customer c
+JOIN rental r ON c.customer_id = r.customer_id
+JOIN payment p ON c.customer_id = p.customer_id
+GROUP BY c.customer_id
+HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
+
+
+-- Create a personalized role for an existing customer
+-- Format: client_firstname_lastname
+CREATE ROLE client_mary_smith LOGIN;
