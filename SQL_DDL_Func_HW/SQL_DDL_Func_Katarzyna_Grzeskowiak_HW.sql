@@ -105,8 +105,7 @@ The view does not need explicit duplicate checks because:
 
 
 CREATE OR REPLACE FUNCTION public.get_sales_revenue_by_category_qtr(
-    p_quarter INT,
-    p_year INT
+    p_date DATE
 )
 RETURNS TABLE (
     category_name TEXT,
@@ -117,24 +116,19 @@ AS
 $$
 BEGIN
     
-    -- Validate quarter
-    IF p_quarter NOT BETWEEN 1 AND 4 THEN
-        RAISE EXCEPTION 'Invalid quarter: % (must be between 1–4)', p_quarter;
-    END IF;
-
     RETURN QUERY
     SELECT 
-        c.name,
-        SUM(p.amount)
+        c.name AS category_name,
+        SUM(p.amount) AS total_revenue
     FROM public.category c
     JOIN public.film_category fc ON c.category_id = fc.category_id
     JOIN public.film f ON fc.film_id = f.film_id
     JOIN public.inventory i ON f.film_id = i.film_id
     JOIN public.rental r ON i.inventory_id = r.inventory_id
     JOIN public.payment p ON r.rental_id = p.rental_id
-    WHERE EXTRACT(YEAR FROM p.payment_date) = p_year
-      AND EXTRACT(QUARTER FROM p.payment_date) = p_quarter
-    GROUP BY c.name;
+    WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM p_date)
+      AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM p_date)
+    GROUP BY name;
 
 END;
 $$;
@@ -169,7 +163,7 @@ $$;
 --TESTS
 
 -- Valid input
-SELECT * FROM public.get_sales_revenue_by_category_qtr(1, 2017);
+SELECT * FROM public.get_sales_revenue_by_category_qtr('2017-02-11');
 
 /*
 Expected result:
@@ -179,11 +173,11 @@ Expected result:
 
 
 -- Invalid input
-SELECT * FROM public.get_sales_revenue_by_category_qtr(5, 2017);
+SELECT * FROM public.get_sales_revenue_by_category_qtr('not-a-date');
 
 /*
 Expected result:
-- ERROR: Invalid quarter: 5 (must be between 1–4)
+- ERROR: invalid input syntax for type date
 */
 
 
