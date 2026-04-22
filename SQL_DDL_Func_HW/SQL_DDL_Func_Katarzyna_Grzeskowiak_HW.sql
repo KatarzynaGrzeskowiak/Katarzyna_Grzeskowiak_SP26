@@ -11,11 +11,11 @@ SELECT
     c.name AS category_name,
     SUM(p.amount) AS total_revenue
 FROM public.category c
-JOIN public.film_category fc ON c.category_id = fc.category_id
-JOIN public.film f ON fc.film_id = f.film_id
-JOIN public.inventory i ON f.film_id = i.film_id
-JOIN public.rental r ON i.inventory_id = r.inventory_id
-JOIN public.payment p ON r.rental_id = p.rental_id
+INNER JOIN public.film_category fc ON c.category_id = fc.category_id
+INNER JOIN public.film f ON fc.film_id = f.film_id
+INNER JOIN public.inventory i ON f.film_id = i.film_id
+INNER JOIN public.rental r ON i.inventory_id = r.inventory_id
+INNER JOIN public.payment p ON r.rental_id = p.rental_id
 WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM CURRENT_DATE)
 	AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM CURRENT_DATE)
      -- WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
@@ -121,11 +121,11 @@ BEGIN
         c.name AS category_name,
         SUM(p.amount) AS total_revenue
     FROM public.category c
-    JOIN public.film_category fc ON c.category_id = fc.category_id
-    JOIN public.film f ON fc.film_id = f.film_id
-    JOIN public.inventory i ON f.film_id = i.film_id
-    JOIN public.rental r ON i.inventory_id = r.inventory_id
-    JOIN public.payment p ON r.rental_id = p.rental_id
+    INNER JOIN public.film_category fc ON c.category_id = fc.category_id
+    INNER JOIN public.film f ON fc.film_id = f.film_id
+    INNER JOIN public.inventory i ON f.film_id = i.film_id
+    INNER JOIN public.rental r ON i.inventory_id = r.inventory_id
+    INNER JOIN public.payment p ON r.rental_id = p.rental_id
     WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM p_date)
       AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM p_date)
     GROUP BY name;
@@ -228,13 +228,13 @@ BEGIN
                 ORDER BY COUNT(r.rental_id) DESC
             ) AS rnk
         FROM public.country co
-        JOIN public.city ci ON co.country_id = ci.country_id
-        JOIN public.address a ON ci.city_id = a.city_id
-        JOIN public.customer cu ON a.address_id = cu.address_id
-        JOIN public.rental r ON cu.customer_id = r.customer_id
-        JOIN public.inventory i ON r.inventory_id = i.inventory_id
-        JOIN public.film f ON i.film_id = f.film_id
-        JOIN public.language l ON f.language_id = l.language_id
+        INNER JOIN public.city ci ON co.country_id = ci.country_id
+        INNER JOIN public.address a ON ci.city_id = a.city_id
+        INNER JOIN public.customer cu ON a.address_id = cu.address_id
+        INNER JOIN public.rental r ON cu.customer_id = r.customer_id
+        INNER JOIN public.inventory i ON r.inventory_id = i.inventory_id
+        INNER JOIN public.film f ON i.film_id = f.film_id
+        INNER JOIN public.language l ON f.language_id = l.language_id
         WHERE co.country ILIKE ANY(p_countries)
         GROUP BY 
             co.country, f.title, f.rating, l.name, f.length, f.release_year
@@ -347,7 +347,7 @@ BEGIN
 				f.title, 
 				l.name::TEXT AS language
         FROM public.film f
-        JOIN public.language l ON f.language_id = l.language_id
+        INNER JOIN public.language l ON f.language_id = l.language_id
         WHERE f.title ILIKE p_pattern
     ),
 	available_films AS (
@@ -358,7 +358,7 @@ BEGIN
             f.language,
             i.inventory_id
         FROM filtered_films f
-        JOIN public.inventory i ON f.film_id = i.film_id
+        INNER JOIN public.inventory i ON f.film_id = i.film_id
         
         -- A film is considered "available" if it is NOT currently rented
         WHERE NOT EXISTS (
@@ -382,8 +382,8 @@ BEGIN
                 ORDER BY r.rental_date DESC
             ) AS rn
         FROM available_films af
-        JOIN public.rental r ON af.inventory_id = r.inventory_id
-        JOIN public.customer c ON r.customer_id = c.customer_id
+        INNER JOIN public.rental r ON af.inventory_id = r.inventory_id
+        INNER JOIN public.customer c ON r.customer_id = c.customer_id
     )
     -- Final result
     SELECT 
