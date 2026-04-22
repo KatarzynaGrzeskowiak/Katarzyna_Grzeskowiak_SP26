@@ -336,7 +336,7 @@ LANGUAGE plpgsql
 AS
 $$
 BEGIN
-
+	-- Validate input parameter
     IF p_pattern IS NULL OR p_pattern = '' THEN
         RAISE EXCEPTION 'Search pattern cannot be NULL or empty';
     END IF;
@@ -345,32 +345,58 @@ BEGIN
     WITH filtered_films AS (
         SELECT f.film_id,
 				f.title, 
-				l.name AS language
+				l.name::TEXT AS language
         FROM public.film f
         JOIN public.language l ON f.language_id = l.language_id
         WHERE f.title ILIKE p_pattern
     ),
-    ranked_data AS (
+	available_films AS (
+        -- Select only films that are currently available in stock
         SELECT 
-            f.title AS film_title,
+            f.film_id,
+            f.title,
             f.language,
-            (c.first_name || ' ' || c.last_name) AS customer_name,
-            r.rental_date,
-            ROW_NUMBER() OVER (ORDER BY f.title, r.rental_date) AS rn
+            i.inventory_id
         FROM filtered_films f
         JOIN public.inventory i ON f.film_id = i.film_id
-        JOIN public.rental r ON i.inventory_id = r.inventory_id
+        
+        -- A film is considered "available" if it is NOT currently rented
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM public.rental r
+            WHERE r.inventory_id = i.inventory_id
+              AND r.return_date IS NULL
+        )
+    ),
+	last_rentals AS (
+        -- Get the last rental information for each available copy
+        SELECT 
+            af.title AS film_title,
+            af.language,
+            (c.first_name || ' ' || c.last_name) AS customer_name,
+            r.rental_date,
+            
+            -- Assign row number per inventory to get the latest rental
+            ROW_NUMBER() OVER (
+                PARTITION BY af.inventory_id
+                ORDER BY r.rental_date DESC
+            ) AS rn
+        FROM available_films af
+        JOIN public.rental r ON af.inventory_id = r.inventory_id
         JOIN public.customer c ON r.customer_id = c.customer_id
     )
-
+    -- Final result
     SELECT 
-        rd.rn::INT AS row_num,
-        rd.film_title,
-        rd.language::TEXT,
-        rd.customer_name,
-	-- date_trunc is applied to truncate the timestamp to the nearest second, removing milliseconds
-        date_trunc('second', rd.rental_date)::timestamp AS rental_date
-    FROM ranked_data rd;
+        ROW_NUMBER() OVER (ORDER BY lr.film_title)::INT AS row_num,
+        lr.film_title,
+        lr.language,
+        lr.customer_name,
+        
+        -- Remove milliseconds for cleaner output
+        date_trunc('second', lr.rental_date)::timestamp AS rental_date
+    FROM last_rentals lr
+	-- Keep only the most recent rental per inventory item (latest rental_date)
+    WHERE lr.rn = 1;
 
     -- If no rows returned, function naturally returns empty set
 
@@ -444,8 +470,7 @@ SELECT *
 FROM public.films_in_stock_by_title(NULL);
 
 -- Expected Result:
-
-ERROR: Search pattern cannot be NULL or EMPTY
+--ERROR: Search pattern cannot be NULL or EMPTY
 
 
 
