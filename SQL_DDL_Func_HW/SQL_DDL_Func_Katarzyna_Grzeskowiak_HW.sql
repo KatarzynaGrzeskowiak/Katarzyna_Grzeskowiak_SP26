@@ -17,10 +17,10 @@ JOIN public.inventory i ON f.film_id = i.film_id
 JOIN public.rental r ON i.inventory_id = r.inventory_id
 JOIN public.payment p ON r.rental_id = p.rental_id
 WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM CURRENT_DATE)
-  AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM CURRENT_DATE)
-      --WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
+	AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM CURRENT_DATE)
+     -- WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
 	--AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM DATE '2017-05-01') 
-GROUP BY c.name;
+GROUP BY name;
 
 /*Explanation:
 1. Current quarter is determined using EXTRACT(QUARTER FROM CURRENT_DATE)
