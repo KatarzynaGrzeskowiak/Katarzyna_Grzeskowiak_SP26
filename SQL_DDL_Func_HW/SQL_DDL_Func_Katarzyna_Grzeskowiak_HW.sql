@@ -5,17 +5,17 @@
 -- Note: make it dynamic - when the next quarter begins, it automatically considers that as the current quarter
 
 
-CREATE OR REPLACE VIEW sales_revenue_by_category_qtr AS
+CREATE OR REPLACE VIEW public.sales_revenue_by_category_qtr AS
 
 SELECT 
     c.name AS category_name,
     SUM(p.amount) AS total_revenue
-FROM category c
-JOIN film_category fc ON c.category_id = fc.category_id
-JOIN film f ON fc.film_id = f.film_id
-JOIN inventory i ON f.film_id = i.film_id
-JOIN rental r ON i.inventory_id = r.inventory_id
-JOIN payment p ON r.rental_id = p.rental_id
+FROM public.category c
+JOIN public.film_category fc ON c.category_id = fc.category_id
+JOIN public.film f ON fc.film_id = f.film_id
+JOIN public.inventory i ON f.film_id = i.film_id
+JOIN public.rental r ON i.inventory_id = r.inventory_id
+JOIN public.payment p ON r.rental_id = p.rental_id
 WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM CURRENT_DATE)
   AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM CURRENT_DATE)
       --WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
@@ -53,7 +53,7 @@ This can happen in the following situations:
 -- TESTS
 
 -- Valid:
-SELECT * FROM sales_revenue_by_category_qtr;
+SELECT * FROM public.sales_revenue_by_category_qtr;
 
 /* Expected result:
 - Returns a list of categories with total revenue
@@ -64,7 +64,7 @@ SELECT * FROM sales_revenue_by_category_qtr;
 
 -- Edge case / "invalid" scenario:
 
-SELECT * FROM sales_revenue_by_category_qtr;
+SELECT * FROM public.sales_revenue_by_category_qtr;
 
 /* Scenario:
 - No payments exist in the current quarter/year
@@ -104,7 +104,7 @@ The view does not need explicit duplicate checks because:
 --and year and returns the same result as the 'sales_revenue_by_category_qtr' view.
 
 
-CREATE OR REPLACE FUNCTION get_sales_revenue_by_category_qtr(
+CREATE OR REPLACE FUNCTION public.get_sales_revenue_by_category_qtr(
     p_quarter INT,
     p_year INT
 )
@@ -126,12 +126,12 @@ BEGIN
     SELECT 
         c.name,
         SUM(p.amount)
-    FROM category c
-    JOIN film_category fc ON c.category_id = fc.category_id
-    JOIN film f ON fc.film_id = f.film_id
-    JOIN inventory i ON f.film_id = i.film_id
-    JOIN rental r ON i.inventory_id = r.inventory_id
-    JOIN payment p ON r.rental_id = p.rental_id
+    FROM public.category c
+    JOIN public.film_category fc ON c.category_id = fc.category_id
+    JOIN public.film f ON fc.film_id = f.film_id
+    JOIN public.inventory i ON f.film_id = i.film_id
+    JOIN public.rental r ON i.inventory_id = r.inventory_id
+    JOIN public.payment p ON r.rental_id = p.rental_id
     WHERE EXTRACT(YEAR FROM p.payment_date) = p_year
       AND EXTRACT(QUARTER FROM p.payment_date) = p_quarter
     GROUP BY c.name;
@@ -169,7 +169,7 @@ $$;
 --TESTS
 
 -- Valid input
-SELECT * FROM get_sales_revenue_by_category_qtr(1, 2017);
+SELECT * FROM public.get_sales_revenue_by_category_qtr(1, 2017);
 
 /*
 Expected result:
@@ -179,7 +179,7 @@ Expected result:
 
 
 -- Invalid input
-SELECT * FROM get_sales_revenue_by_category_qtr(5, 2017);
+SELECT * FROM public.get_sales_revenue_by_category_qtr(5, 2017);
 
 /*
 Expected result:
@@ -192,7 +192,7 @@ Expected result:
 
 -- Create a function that takes a country as an input parameter and returns the most popular film in that specific country. 
 
-CREATE OR REPLACE FUNCTION most_popular_films_by_countries(
+CREATE OR REPLACE FUNCTION public.most_popular_films_by_countries(
     p_countries TEXT[]
 )
 RETURNS TABLE (
@@ -233,14 +233,14 @@ BEGIN
                 PARTITION BY co.country
                 ORDER BY COUNT(r.rental_id) DESC
             ) AS rnk
-        FROM country co
-        JOIN city ci ON co.country_id = ci.country_id
-        JOIN address a ON ci.city_id = a.city_id
-        JOIN customer cu ON a.address_id = cu.address_id
-        JOIN rental r ON cu.customer_id = r.customer_id
-        JOIN inventory i ON r.inventory_id = i.inventory_id
-        JOIN film f ON i.film_id = f.film_id
-        JOIN language l ON f.language_id = l.language_id
+        FROM public.country co
+        JOIN public.city ci ON co.country_id = ci.country_id
+        JOIN public.address a ON ci.city_id = a.city_id
+        JOIN public.customer cu ON a.address_id = cu.address_id
+        JOIN public.rental r ON cu.customer_id = r.customer_id
+        JOIN public.inventory i ON r.inventory_id = i.inventory_id
+        JOIN public.film f ON i.film_id = f.film_id
+        JOIN public.language l ON f.language_id = l.language_id
         WHERE co.country = ANY(p_countries)
         GROUP BY 
             co.country, f.title, f.rating, l.name, f.length, f.release_year
@@ -257,7 +257,7 @@ $$;
 -- Valid:
 
 SELECT * 
-FROM most_popular_films_by_countries(
+FROM public.most_popular_films_by_countries(
     ARRAY['Brazil','United States']
 );
 
@@ -274,14 +274,14 @@ United States| SLEUTH ORIENT    | NC-17  | English  | 87     | 2001
 --Edge case:
 
 SELECT * 
-FROM most_popular_films_by_countries(NULL);
+FROM public.most_popular_films_by_countries(NULL);
 
 -- Example (result) -> Error
 
 -- no data:
 
 SELECT * 
-FROM most_popular_films_by_countries(ARRAY['Atlantis']);
+FROM public.most_popular_films_by_countries(ARRAY['Atlantis']);
 
 -- Example (result) -> empty set
 
@@ -328,7 +328,7 @@ This behavior is intentional because:
 -- Create a function that generates a list of movies available in stock based on a partial title match (e.g., movies containing the word 'love' in their title). 
 
 
-CREATE OR REPLACE FUNCTION films_in_stock_by_title(
+CREATE OR REPLACE FUNCTION public.films_in_stock_by_title(
     p_pattern TEXT
 )
 RETURNS TABLE (
@@ -352,8 +352,8 @@ BEGIN
         SELECT f.film_id,
 				f.title, 
 				l.name AS language
-        FROM film f
-        JOIN language l ON f.language_id = l.language_id
+        FROM public.film f
+        JOIN public.language l ON f.language_id = l.language_id
         WHERE f.title ILIKE p_pattern
     ),
     ranked_data AS (
@@ -364,9 +364,9 @@ BEGIN
             r.rental_date,
             ROW_NUMBER() OVER (ORDER BY f.title, r.rental_date) AS rn
         FROM filtered_films f
-        JOIN inventory i ON f.film_id = i.film_id
-        JOIN rental r ON i.inventory_id = r.inventory_id
-        JOIN customer c ON r.customer_id = c.customer_id
+        JOIN public.inventory i ON f.film_id = i.film_id
+        JOIN public.rental r ON i.inventory_id = r.inventory_id
+        JOIN public.customer c ON r.customer_id = c.customer_id
     )
 
     SELECT 
@@ -384,7 +384,7 @@ END;
 $$;
 
 -- Drop existing function as PostgreSQL does not support altering return types via CREATE OR REPLACE
-DROP FUNCTION films_in_stock_by_title(TEXT);
+DROP FUNCTION public.films_in_stock_by_title(TEXT);
 
 /*
     Explanation:
@@ -437,7 +437,7 @@ DROP FUNCTION films_in_stock_by_title(TEXT);
 
 -- VALID INPUT
 SELECT * 
-FROM films_in_stock_by_title('%love%');
+FROM public.films_in_stock_by_title('%love%');
 
 -- Expected Result:
 
@@ -449,7 +449,7 @@ Row_num | film_title      | language | customer_name | rental_date
 
 -- EDGE CASE (invalid input)
 SELECT * 
-FROM films_in_stock_by_title(NULL);
+FROM public.films_in_stock_by_title(NULL);
 
 -- Expected Result:
 
@@ -468,7 +468,7 @@ ERROR: Search pattern cannot be NULL or EMPTY
 --Ensure that no such function has been created before; if so, replace it.
 
 
-CREATE OR REPLACE FUNCTION new_movie(
+CREATE OR REPLACE FUNCTION public.new_movie(
     p_title TEXT,
     p_release_year INT DEFAULT EXTRACT(YEAR FROM CURRENT_DATE),
     p_language_name TEXT DEFAULT 'Klingon'
@@ -490,7 +490,7 @@ BEGIN
     -- Check duplicates
     IF EXISTS (
         SELECT 1 
-        FROM film 
+        FROM public.film 
         WHERE LOWER(title) = LOWER(p_title)
     ) THEN
         RAISE EXCEPTION 'Movie with title "%" already exists', p_title;
@@ -499,7 +499,7 @@ BEGIN
     -- Validate language
     SELECT language_id
     INTO v_language_id
-    FROM language
+    FROM public.language
     WHERE LOWER(name) = LOWER(p_language_name);
 
     IF v_language_id IS NULL THEN
@@ -507,11 +507,11 @@ BEGIN
     END IF;
 
     -- Generate new ID
-    SELECT nextval('film_film_id_seq')
+    SELECT nextval('public.film_film_id_seq')
     INTO v_film_id;
 
     -- Insert movie
-    INSERT INTO film (
+    INSERT INTO public.film (
         film_id,
         title,
         rental_rate,
@@ -576,7 +576,7 @@ $$;
 --Test 1: Valid Input
 
 --Query:
-SELECT new_movie('My Awesome Film');
+SELECT public.new_movie('My Awesome Film');
 /*
 Expected Result:
 - A new record is inserted into the film table.
@@ -595,10 +595,10 @@ Expected Result:
 	
 	This ensures that the function works correctly and does not raise
 	an exception for missing language.*/
-INSERT INTO language (name)
+INSERT INTO public.language (name)
 SELECT 'Klingon'
 WHERE NOT EXISTS (
-    SELECT 1 FROM language WHERE name = 'Klingon'
+    SELECT 1 FROM public.language WHERE name = 'Klingon'
 );
 
 /*	
@@ -617,7 +617,7 @@ Explanation:
 --Test Case 2: Duplicate Movie Title
 
 --Query:
-SELECT new_movie('ACADEMY DINOSAUR');
+SELECT public.new_movie('ACADEMY DINOSAUR');
 
 --Expected Result:
 --ERROR: Movie with title "ACADEMY DINOSAUR" already exists
@@ -633,7 +633,7 @@ SELECT new_movie('ACADEMY DINOSAUR');
 --Test Case 3: Invalid Language
 
 --Query:
-SELECT new_movie('Test Film', 2024, 'Elvish');
+SELECT public.new_movie('Test Film', 2024, 'Elvish');
 
 /*Expected Result:
 ERROR: Language "Elvish" does not exist
@@ -648,7 +648,7 @@ Explanation:
 
 --Test Case 4: NULL Title
 --Query:
-SELECT new_movie(NULL);
+SELECT public.new_movie(NULL);
 
 /*Expected Result:
 ERROR: Movie title cannot be NULL or empty
