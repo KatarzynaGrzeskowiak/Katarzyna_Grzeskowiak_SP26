@@ -235,7 +235,7 @@ BEGIN
         JOIN public.inventory i ON r.inventory_id = i.inventory_id
         JOIN public.film f ON i.film_id = f.film_id
         JOIN public.language l ON f.language_id = l.language_id
-        WHERE co.country = ANY(p_countries)
+        WHERE co.country ILIKE ANY(p_countries)
         GROUP BY 
             co.country, f.title, f.rating, l.name, f.length, f.release_year
     ) sub
@@ -252,7 +252,7 @@ $$;
 
 SELECT * 
 FROM public.most_popular_films_by_countries(
-    ARRAY['Brazil','United States']
+    ARRAY['brazil','United States']
 );
 
 -- Example (result)
