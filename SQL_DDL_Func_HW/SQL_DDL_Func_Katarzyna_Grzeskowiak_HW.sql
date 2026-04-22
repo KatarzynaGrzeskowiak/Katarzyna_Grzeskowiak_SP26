@@ -615,7 +615,7 @@ Expected Result:
 INSERT INTO public.language (name)
 SELECT 'Klingon'
 WHERE NOT EXISTS (
-    SELECT 1 FROM public.language WHERE name = 'Klingon'
+    SELECT 1 FROM public.language WHERE LOWER(name) = 'klingon'
 );
 
 /*	
