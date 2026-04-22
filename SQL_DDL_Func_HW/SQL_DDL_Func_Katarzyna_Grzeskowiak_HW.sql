@@ -377,8 +377,6 @@ BEGIN
 END;
 $$;
 
--- Drop existing function as PostgreSQL does not support altering return types via CREATE OR REPLACE
-DROP FUNCTION public.films_in_stock_by_title(TEXT);
 
 /*
     Explanation:
