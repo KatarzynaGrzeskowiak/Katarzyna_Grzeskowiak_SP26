@@ -683,3 +683,46 @@ Error Handling and Data Integrity:
 - If any error occurs, PostgreSQL automatically rolls back the transaction
 - This ensures that no partial or inconsistent data is stored
 */
+
+-- Test Case 5: Title + language_name (release_year stays default)
+
+-- PostgreSQL does not allow skipping a middle parameter in positional arguments.
+-- If we want to pass only p_title and p_language_name (skipping p_release_year),
+-- we must use named parameter notation (=>).
+--
+-- Otherwise, PostgreSQL will try to assign the value to p_release_year,
+-- which results in a type mismatch error.
+--
+-- Example of incorrect usage:
+-- SELECT public.new_movie('Space Cat Adventure', 'English');
+--
+-- Error:
+-- ERROR: invalid input syntax for type integer: "English"
+--
+-- Correct usage with named parameters:
+SELECT public.new_movie(
+    p_title => 'Space Cat Adventure',
+    p_language_name => 'English'
+);
+
+/*
+Expected Result:
+- A new movie is inserted
+- release_year defaults to current year
+- language is set to English -> language_id = 1
+*/
+
+
+-- Test Case 6: Title + release_year (language_name stays default)
+
+SELECT public.new_movie(
+    p_title => 'Future of Cat World',
+    p_release_year => 2024
+);
+
+/*
+Expected Result:
+- A new movie is inserted
+- release_year is set to 2024
+- language defaults to Klingon -> language_id = 7
+*/
