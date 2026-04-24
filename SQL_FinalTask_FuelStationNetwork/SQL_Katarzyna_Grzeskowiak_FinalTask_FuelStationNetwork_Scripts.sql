@@ -1105,3 +1105,74 @@ WHERE LOWER(fs.name) = 'shell bratislava hub'
 
 
 
+--TASK 5.1  Function that updates data in one of your tables
+
+/*This function should take the following input arguments:
+The primary key value of the row you want to update
+The name of the column you want to update
+The new value you want to set for the specified column
+
+This function should be designed to modify the specified row in the table, 
+updating the specified column with the new value.
+*/
+
+-- I choose customer table
+-- Function allows flexible updates of customer attributes
+-- without hardcoding column names, supporting dynamic data modifications
+
+CREATE OR REPLACE FUNCTION update_column(
+	p_id_value INT, --primary key value
+	p_column_name TEXT, -- column name
+	p_new_value TEXT -- new value. TEXT is used as a universal input type 
+	--and then cast dynamically to the target column type retrieved from the system catalog.
+)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+	v_type TEXT;
+BEGIN
+
+
+-- Retrieve column data type dynamically from system catalog
+	SELECT data_type
+    INTO v_type
+    FROM information_schema.columns
+    WHERE table_schema = 'fuel'
+		AND table_name  = 'customer'
+		AND column_name = p_column_name;
+
+-- Validate column existence
+	IF v_type IS NULL THEN
+    RAISE EXCEPTION 'Column % does not exist in table customer', p_column_name;
+	END IF;
+
+-- Dynamic SQL is used to allow updating any column.
+-- format(%I) ensures safe handling of column names (prevents SQL injection).
+-- USING clause safely binds input values.
+	EXECUTE format(
+		'UPDATE fuel.customer SET %I = $1::%s WHERE customer_id = $2',
+		p_column_name, v_type
+	)
+	USING p_new_value,p_id_value;
+END
+$$
+
+-- USAGE EXAMPLES:
+
+--update text column
+SELECT update_column(2,'last_name','Skłodowska');
+
+--update date column
+SELECT update_column(2,'registration_date','2026-04-20');
+
+
+--nonexisting column 
+SELECT update_column(2,'registration','2026-04-20');
+
+--Expected output: Error:Column registration does not exist in table customer
+
+
+-- Retrieve column data type dynamically from system catalog
+-- This allows correct casting of input value to match column type
+
