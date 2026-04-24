@@ -239,3 +239,869 @@ DROP CONSTRAINT chk_postal_code_format;
 -- Therefore, postal code validation is kept flexible to ensure international compatibility.
 
 -- =========================================
+-- INSERT
+-- =========================================
+
+-- COMMENT:
+-- Using WHERE NOT EXISTS ensures script is rerunnable
+-- Avoids duplicates and maintains consistency
+
+-- Country:
+
+
+INSERT INTO country (name)
+SELECT 'Poland'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'poland');
+
+INSERT INTO country (name)
+SELECT 'Germany'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'germany');
+
+INSERT INTO country (name)
+SELECT 'Czechia'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'czechia');
+
+INSERT INTO country (name)
+SELECT 'Slovakia'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'slovakia');
+
+INSERT INTO country (name)
+SELECT 'Austria'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'austria');
+
+INSERT INTO country (name)
+SELECT 'Hungary'
+WHERE NOT EXISTS (SELECT 1 FROM country WHERE LOWER(name) = 'hungary');
+
+
+--City:
+
+INSERT INTO city (name, country_id)
+SELECT 'Warsaw',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'poland')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'warsaw'
+);
+
+
+INSERT INTO city (name, country_id)
+SELECT 'Krakow',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'poland')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'krakow'
+);
+
+
+INSERT INTO city (name, country_id)
+SELECT 'Berlin',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'germany')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'berlin'
+);
+
+INSERT INTO city (name, country_id)
+SELECT 'Prague',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'czechia')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'prague'
+);
+
+INSERT INTO city (name, country_id)
+SELECT 'Vienna',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'austria')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'vienna'
+);
+
+INSERT INTO city (name, country_id)
+SELECT 'Bratislava',
+       (SELECT country_id FROM country WHERE LOWER(name) = 'slovakia')
+WHERE NOT EXISTS (
+    SELECT 1 FROM city WHERE LOWER(name) = 'bratislava'
+);
+
+--address:
+
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'Aleje Jerozolimskie 1',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'warsaw'),
+       '00-001'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'aleje jerozolimskie 1'
+);
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'ul. Mogilska 15',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'krakow'),
+       '31-542'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'ul. mogilska 15'
+);
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'Alexanderplatz 5',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'berlin'),
+       '10178'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'alexanderplatz 5'
+);
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'Vaclavske Namesti 10',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'prague'),
+       '11000'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'vaclavske namesti 10'
+);
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'Ringstrasse 20',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'vienna'),
+       '1010'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'ringstrasse 20'
+);
+
+INSERT INTO address (address, city_id, postal_code)
+SELECT 'Hlavna 12',
+       (SELECT city_id FROM city WHERE LOWER(name) = 'bratislava'),
+       '81101'
+WHERE NOT EXISTS (
+    SELECT 1 FROM address WHERE LOWER(address) = 'hlavna 12'
+);
+
+
+
+-- fuel type:
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'Petrol 95', 'Standard petrol', 'liter', 95
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'petrol 95');
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'Diesel', 'Standard diesel', 'liter', NULL
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'diesel');
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'Petrol 98', 'Premium petrol', 'liter', 98
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'petrol 98');
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'LPG', 'Autogas', 'liter', NULL
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'lpg');
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'Bio Diesel', 'Eco diesel', 'liter', NULL
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'bio diesel');
+
+INSERT INTO fuel_type (name, description, unit_of_measure, octane_rating)
+SELECT 'Premium 100', 'High octane petrol', 'liter', 100
+WHERE NOT EXISTS (SELECT 1 FROM fuel_type WHERE LOWER(name) = 'premium 100');
+
+
+-- supplier:
+
+
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'Orlen Supply', '+48123456789', 'supply@orlen.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'orlen supply');
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'BP Logistics', '+48234567890', 'bp@logistics.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'bp logistics');
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'Shell Fuel', '+48345678901', 'shell@supply.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'shell fuel');
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'Lotos Fuel', '+48456789012', 'lotos@fuel.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'lotos fuel');
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'PKN Energy', '+48567890123', 'pkn@energy.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'pkn energy');
+
+INSERT INTO supplier (supplier_name, phone, email)
+SELECT 'EuroOil', '+48678901234', 'euro@oil.com'
+WHERE NOT EXISTS (SELECT 1 FROM supplier WHERE LOWER(supplier_name) = 'eurooil');
+
+
+--payment method:
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'Cash', 'Cash'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'cash');
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'Visa', 'Card'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'visa');
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'Mastercard', 'Card'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'mastercard');
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'MobilePay', 'Mobile'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'mobilepay');
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'Revolut', 'Mobile'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'revolut');
+
+INSERT INTO payment_method (method_name, method_type)
+SELECT 'Amex', 'Card'
+WHERE NOT EXISTS (SELECT 1 FROM payment_method WHERE LOWER(method_name) = 'amex');
+
+
+-- fuel_station:
+
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'Orlen Warsaw Center',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'aleje jerozolimskie 1')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'orlen warsaw center');
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'BP Kraków East',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'ul. mogilska 15')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'bp kraków east');
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'Shell Berlin Port',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'alexanderplatz 5')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'shell berlin port');
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'Orlen Prague North',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'vaclavske namesti 10')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'orlen prague north');
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'BP Vienna Central',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'ringstrasse 20')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'bp vienna central');
+
+INSERT INTO fuel_station (name, address_id)
+SELECT 'Shell Bratislava Hub',
+       (SELECT address_id FROM address WHERE LOWER(address) = 'hlavna 12')
+WHERE NOT EXISTS (SELECT 1 FROM fuel_station WHERE LOWER(name) = 'shell bratislava hub');
+
+
+-- fuel inventory:
+
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'petrol 95'),
+    12000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'orlen warsaw center'),
+    '2026-03-10'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'orlen warsaw center')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'petrol 95')
+);
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'diesel'),
+    15000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'bp kraków east'),
+    '2026-03-12'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'bp kraków east')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'diesel')
+);
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'petrol 98'),
+    10000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'shell berlin port'),
+    '2026-03-15'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'shell berlin port')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'petrol 98')
+);
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'lpg'),
+    8000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'orlen prague north'),
+    '2026-04-01'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'orlen prague north')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'lpg')
+);
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'bio diesel'),
+    14000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'bp vienna central'),
+    '2026-04-10'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'bp vienna central')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'bio diesel')
+);
+
+INSERT INTO fuel_inventory (fuel_type_id, quantity, station_id, last_update)
+SELECT
+    (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'premium 100'),
+    9000,
+    (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'shell bratislava hub'),
+    '2026-04-15'
+WHERE NOT EXISTS (
+    SELECT 1 FROM fuel_inventory fi
+    WHERE fi.station_id = (SELECT station_id FROM fuel_station WHERE LOWER(name) = 'shell bratislava hub')
+      AND fi.fuel_type_id = (SELECT fuel_type_id FROM fuel_type WHERE LOWER(name) = 'premium 100')
+);
+
+
+
+
+-- employee:
+
+-- The condition checks whether an employee with the same email already exists.
+-- This is aligned with the UNIQUE constraint on the email column.
+-- It ensures that the script is re-runnable and prevents duplicate records
+-- from being inserted when the script is executed multiple times.
+
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Jan','Kowalski','Cashier',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='orlen warsaw center'),
+       '2026-03-01','+48123123123','jan@orlen.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='jan@orlen.pl');
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Anna','Nowak','Manager',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='bp kraków east'),
+       '2026-03-15','+48123123124','anna@bp.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='anna@bp.pl');
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Piotr','Zielinski','Cashier',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='shell berlin port'),
+       '2026-03-20','+48123123125','piotr@shell.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='piotr@shell.pl');
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Marta','Wójcik','Cashier',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='orlen prague north'),
+       '2026-03-11','+48123123126','marta@orlen.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='marta@orlen.pl');
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Tomasz','Lis','Manager',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='bp vienna central'),
+       '2026-03-01','+48123123127','tomasz@bp.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='tomasz@bp.pl');
+
+INSERT INTO employee (first_name, last_name, position, station_id, hire_date, phone, email)
+SELECT 'Karolina','Kaczmarek','Cashier',
+       (SELECT station_id FROM fuel_station WHERE LOWER(name)='shell bratislava hub'),
+       '2026-03-20','+48123123128','karolina@shell.pl'
+WHERE NOT EXISTS (SELECT 1 FROM employee WHERE LOWER(email)='karolina@shell.pl');
+
+
+-- customer:
+
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Adam','Nowak','L001','2026-03-05','+48111111111','adam@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='adam@mail.com');
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Maria','Kowalczyk','L002','2026-03-10','+48222222222','maria@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='maria@mail.com');
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Tomasz','Lewandowski','L003','2026-03-20','+48333333333','tomasz@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='tomasz@mail.com');
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Ewa','Zielinska','L004','2026-04-01','+48444444444','ewa@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='ewa@mail.com');
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Lukasz','Wrona','L005','2026-04-10','+48555555555','lukasz@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='lukasz@mail.com');
+
+INSERT INTO customer (first_name,last_name,loyalty_number,registration_date,phone,email)
+SELECT 'Olga','Baran','L006','2026-04-01','+48666666666','olga@mail.com'
+WHERE NOT EXISTS (SELECT 1 FROM customer WHERE LOWER(email)='olga@mail.com');
+
+
+
+
+-- delivery:
+
+-- 1. Warsaw - Petrol 95
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'orlen warsaw center'
+       AND LOWER(ft.name) = 'petrol 95'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'orlen supply'),
+    '2026-02-05',
+    'DELIVERED',
+    10000.25
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-01-05'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'orlen warsaw center'
+            AND LOWER(ft.name) = 'petrol 95'
+      )
+);
+
+-- 2. Krakow - Diesel
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'bp kraków east'
+       AND LOWER(ft.name) = 'diesel'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'bp logistics'),
+    '2026-02-15',
+    'IN_TRANSIT',
+    12000.50
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-01-15'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'bp kraków east'
+            AND LOWER(ft.name) = 'diesel'
+      )
+);
+
+-- 3. Berlin - Petrol 98
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'shell berlin port'
+       AND LOWER(ft.name) = 'petrol 98'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'shell fuel'),
+    '2026-02-25',
+    'DELIVERED',
+    8000.00
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-01-25'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'shell berlin port'
+            AND LOWER(ft.name) = 'petrol 98'
+      )
+);
+
+-- 4. Prague - LPG
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'orlen prague north'
+       AND LOWER(ft.name) = 'lpg'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'orlen supply'),
+    '2026-02-05',
+    'PLANNED',
+    15000.75
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-02-05'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'orlen prague north'
+            AND LOWER(ft.name) = 'lpg'
+      )
+);
+
+-- 5. Vienna - Bio Diesel
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'bp vienna central'
+       AND LOWER(ft.name) = 'bio diesel'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'bp logistics'),
+    '2026-02-15',
+    'DELIVERED',
+    14000.00
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-02-15'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'bp vienna central'
+            AND LOWER(ft.name) = 'bio diesel'
+      )
+);
+
+-- 6. Bratislava - Premium 100
+INSERT INTO delivery (inventory_id, supplier_id, delivery_date, status, quantity_delivered)
+SELECT
+    (SELECT fi.inventory_id
+     FROM fuel_inventory fi
+     JOIN fuel_station fs ON fs.station_id = fi.station_id
+     JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+     WHERE LOWER(fs.name) = 'shell bratislava hub'
+       AND LOWER(ft.name) = 'premium 100'),
+    (SELECT supplier_id FROM supplier WHERE LOWER(supplier_name) = 'shell fuel'),
+    '2026-02-01',
+    'DELAYED',
+    6800.45
+WHERE NOT EXISTS (
+    SELECT 1 FROM delivery
+    WHERE delivery_date = '2026-03-01'
+      AND inventory_id = (
+          SELECT fi.inventory_id
+          FROM fuel_inventory fi
+          JOIN fuel_station fs ON fs.station_id = fi.station_id
+          JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+          WHERE LOWER(fs.name) = 'shell bratislava hub'
+            AND LOWER(ft.name) = 'premium 100'
+      )
+);
+
+
+-- price:
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-02-01',
+    6.45,
+    6.25,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'orlen warsaw center'
+  AND LOWER(ft.name) = 'petrol 95'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-01-01'
+  );
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-02-10',
+    6.80,
+    6.55,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'bp kraków east'
+  AND LOWER(ft.name) = 'diesel'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-01-10'
+  );
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-02-20',
+    7.20,
+    7.00,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'shell berlin port'
+  AND LOWER(ft.name) = 'petrol 98'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-01-20'
+  );
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-03-01',
+    6.60,
+    6.40,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'orlen prague north'
+  AND LOWER(ft.name) = 'lpg'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-02-01'
+  );
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-03-10',
+    6.70,
+    6.50,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'bp vienna central'
+  AND LOWER(ft.name) = 'bio diesel'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-02-10'
+  );
+
+
+INSERT INTO price (price_date, regular_price, discounted_price, inventory_id)
+SELECT
+    '2026-04-01',
+    7.10,
+    6.90,
+    fi.inventory_id
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+WHERE LOWER(fs.name) = 'shell bratislava hub'
+  AND LOWER(ft.name) = 'premium 100'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM price p
+      WHERE p.inventory_id = fi.inventory_id
+        AND p.price_date = '2026-03-01'
+  );
+
+
+--sale:
+
+
+-- 1
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-01-10 10:15:00',
+    50.00,
+    6.40,
+    5.00
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'adam@mail.com'
+JOIN employee e ON LOWER(e.email) = 'jan@orlen.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'cash'
+WHERE LOWER(fs.name) = 'orlen warsaw center'
+  AND LOWER(ft.name) = 'petrol 95'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-01-10 10:15:00'
+        AND s.customer_id = c.customer_id
+  );
+
+-- 2
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-01-11 12:40:00',
+    30.00,
+    6.30,
+    0.00
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'maria@mail.com'
+JOIN employee e ON LOWER(e.email) = 'anna@bp.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'visa'
+WHERE LOWER(fs.name) = 'bp kraków east'
+  AND LOWER(ft.name) = 'diesel'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-01-11 12:40:00'
+        AND s.customer_id = c.customer_id
+  );
+
+-- 3
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-01-20 09:20:00',
+    20.00,
+    7.00,
+    1.25
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'tomasz@mail.com'
+JOIN employee e ON LOWER(e.email) = 'piotr@shell.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'mastercard'
+WHERE LOWER(fs.name) = 'shell berlin port'
+  AND LOWER(ft.name) = 'petrol 98'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-01-20 09:20:00'
+        AND s.customer_id = c.customer_id
+  );
+
+-- 4
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-02-01 14:10:00',
+    60.00,
+    6.80,
+    8.00
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'ewa@mail.com'
+JOIN employee e ON LOWER(e.email) = 'marta@orlen.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'mobilepay'
+WHERE LOWER(fs.name) = 'orlen prague north'
+  AND LOWER(ft.name) = 'lpg'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-02-01 14:10:00'
+        AND s.customer_id = c.customer_id
+  );
+
+-- 5
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-02-10 16:30:00',
+    40.00,
+    6.50,
+    15.00
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'lukasz@mail.com'
+JOIN employee e ON LOWER(e.email) = 'tomasz@bp.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'revolut'
+WHERE LOWER(fs.name) = 'bp vienna central'
+  AND LOWER(ft.name) = 'bio diesel'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-02-10 16:30:00'
+        AND s.customer_id = c.customer_id
+  );
+
+-- 6
+INSERT INTO sale (
+    inventory_id, customer_id, employee_id, payment_method_id,
+    sale_datetime, amount_sold, unit_price, discount_amount
+)
+SELECT
+    fi.inventory_id,
+    c.customer_id,
+    e.employee_id,
+    pm.payment_method_id,
+    '2026-03-01 11:00:00',
+    70.00,
+    7.10,
+    0.00
+FROM fuel_inventory fi
+JOIN fuel_station fs ON fs.station_id = fi.station_id
+JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+JOIN customer c ON LOWER(c.email) = 'olga@mail.com'
+JOIN employee e ON LOWER(e.email) = 'karolina@shell.pl'
+JOIN payment_method pm ON LOWER(pm.method_name) = 'cash'
+WHERE LOWER(fs.name) = 'shell bratislava hub'
+  AND LOWER(ft.name) = 'premium 100'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM sale s
+      WHERE s.inventory_id = fi.inventory_id
+        AND s.sale_datetime = '2026-03-01 11:00:00'
+        AND s.customer_id = c.customer_id
+  );
+
+
+
+
