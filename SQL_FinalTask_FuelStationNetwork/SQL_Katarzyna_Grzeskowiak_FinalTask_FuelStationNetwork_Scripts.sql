@@ -1176,3 +1176,118 @@ SELECT update_column(2,'registration','2026-04-20');
 -- Retrieve column data type dynamically from system catalog
 -- This allows correct casting of input value to match column type
 
+
+
+-- Task 5.2
+/*5.2 Create a function that adds a new transaction to your transaction table. 
+You can define the input arguments and output format. 
+Make sure all transaction attributes can be set with the function (via their natural keys). 
+The function does not need to return a value but should confirm the successful insertion of the new transaction.
+*/
+
+CREATE OR REPLACE FUNCTION add_sale(
+    p_station_name     VARCHAR,
+    p_fuel_type_name   VARCHAR,
+    p_customer_loyalty VARCHAR,
+    p_employee_email   VARCHAR,
+    p_payment_method   VARCHAR,
+    p_sale_datetime    TIMESTAMP,
+    p_amount_sold      NUMERIC(12,2),
+    p_unit_price       NUMERIC(12,2),
+    p_discount_amount  NUMERIC(12,2) DEFAULT 0
+)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_inventory_id     INTEGER;
+    v_customer_id      INTEGER;
+    v_employee_id      INTEGER;
+    v_payment_id       INTEGER;
+    v_new_sale_id      INTEGER;
+BEGIN
+
+-- Retrieve inventory_id using natural keys (station and fuel type)
+    SELECT fi.inventory_id
+    INTO v_inventory_id
+    FROM fuel_inventory fi
+    JOIN fuel_station  fs ON fs.station_id   = fi.station_id
+    JOIN fuel_type     ft ON ft.fuel_type_id = fi.fuel_type_id
+    WHERE LOWER(fs.name) = LOWER(p_station_name) --Station name is unique 
+      AND LOWER(ft.name) = LOWER(p_fuel_type_name); -- fuel_type_name is unique
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Inventory not found for station "%" and fuel type "%"',
+            p_station_name, p_fuel_type_name;
+    END IF;
+
+-- Retrieve customer_id using loyalty card number (natural key)
+    SELECT customer_id
+    INTO v_customer_id
+    FROM customer
+    WHERE LOWER(loyalty_number) = LOWER(p_customer_loyalty);
+
+IF NOT FOUND THEN
+        RAISE EXCEPTION 'Customer with loyalty card number "%" not found',
+            p_customer_loyalty;
+    END IF;
+
+    -- 3. Retrieve employee_id using email
+    SELECT employee_id
+    INTO v_employee_id
+    FROM employee
+    WHERE LOWER(email) = LOWER(p_employee_email);
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Employee with emial: "%"  not found',
+            p_employee_email;
+    END IF;
+
+    -- 4. Retrieve payment_method_id using method name
+    SELECT payment_method_id
+    INTO v_payment_id
+    FROM payment_method
+    WHERE LOWER(method_name) = LOWER(p_payment_method);
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Payment method "%" not found',
+            p_payment_method;
+    END IF;
+
+-- 5. Insert new transaction and output new sale_id
+    INSERT INTO sale (
+        inventory_id, customer_id, employee_id,
+        payment_method_id, sale_datetime,
+        amount_sold, unit_price, discount_amount
+    )
+    VALUES (
+        v_inventory_id, v_customer_id, v_employee_id,
+        v_payment_id, p_sale_datetime,
+        p_amount_sold, p_unit_price, p_discount_amount
+    )
+    RETURNING sale_id INTO v_new_sale_id;
+
+    -- 6. Return confirmation
+    RETURN format(
+        'Transaction successfully added. sale_id = %s | Station: %s | Fuel type: %s | Quantity: %s L | Amount: %s PLN',
+        v_new_sale_id, p_station_name, p_fuel_type_name,
+        p_amount_sold, (p_amount_sold * p_unit_price) - p_discount_amount
+    );
+
+END;
+$$;
+
+-- Example usage:
+
+SELECT add_sale(
+    'Orlen Warsaw Center',  -- station
+    'Petrol 95',            -- fuel type
+    'L001',                 -- customer loyalty card number
+    'jan@orlen.pl',         -- employee email
+    'Visa',                 -- payment method
+    '2026-04-24 10:30:00',  -- date and time
+    45.00,                  -- quantity (liters)
+    6.45,                   -- unit price
+    5.00                    -- discount (optional, default 0)
+);
+
