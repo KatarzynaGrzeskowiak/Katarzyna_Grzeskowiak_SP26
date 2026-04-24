@@ -210,3 +210,32 @@ CREATE TABLE IF NOT EXISTS sale (
 );
 
 
+-- =========================================
+-- DATE VALIDATION CONSTRAINTS
+-- =========================================
+
+ALTER TABLE sale
+ADD CONSTRAINT chk_sale_date CHECK (sale_datetime >= DATE '2026-01-01');
+
+ALTER TABLE sale
+ADD CONSTRAINT chk_sale_discount CHECK (discount_amount >= 0);
+
+ALTER TABLE delivery 
+ADD CONSTRAINT chk_delivery_status CHECK (status IN ('PLANNED','IN_TRANSIT','DELIVERED','CANCELLED','DELAYED'));
+
+DROP TABLE IF EXISTS sale CASCADE;
+
+ALTER TABLE price
+ADD CONSTRAINT uq_price UNIQUE (inventory_id, price_date);
+
+ALTER TABLE sale
+ALTER COLUMN unit_price SET NOT NULL;
+
+ALTER TABLE address
+DROP CONSTRAINT chk_postal_code_format;
+-- This CHECK constraint was removed because it enforces a postal code format specific only to Poland.
+-- Since the database is designed to support multiple countries, such a restriction would incorrectly
+-- reject valid postal code formats from other countries (e.g. Germany, Czechia, Austria).
+-- Therefore, postal code validation is kept flexible to ensure international compatibility.
+
+-- =========================================
