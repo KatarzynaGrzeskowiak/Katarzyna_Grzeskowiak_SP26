@@ -1,7 +1,7 @@
 -- CREATE DATABASE
 
 -- Database should be created manually before running the script
--- CREATE DATABASE fuel_station_db;
+-- CREATE DATABASE fuel_station_network_db;
 
 -- After connecting to database:
 
@@ -1413,6 +1413,27 @@ NOCREATEROLE                   -- cannot create or manage roles
 NOINHERIT;                     -- does not inherit other roles automatically
 
 
+
+-- SECURITY NOTE:
+-- It is not recommended to hardcode passwords directly in the script,
+-- as this creates a security risk and makes the code less portable.
+-- Instead, passwords should be managed externally (e.g., environment variables
+-- or configuration settings).
+-- A safer approach is to use:
+-- PASSWORD current_setting('app.manager_password')
+-- This allows the password to be dynamically retrieved from the database
+-- configuration at runtime, improving security and flexibility.
+--
+-- Example:
+-- CREATE ROLE manager_role
+-- LOGIN
+-- PASSWORD current_setting('app.manager_password');
+
+-- The password is hardcoded in this script for demonstration and testing purposes only.
+-- In controlled academic or local development environments, this approach simplifies
+-- setup and ensures the script is fully reproducible without additional configuration.
+-- In production systems, this practice should be avoided in favor of secure
+-- external password management (e.g., environment variables or secrets managers).
 
 -- 2. Allow the role to connect to the database
 GRANT CONNECT ON DATABASE fuel_station_network_db TO manager_role;
