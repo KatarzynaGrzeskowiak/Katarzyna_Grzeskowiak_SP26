@@ -1311,3 +1311,93 @@ SELECT add_sale(
     5.00                    -- discount (optional, default 0)
 );
 
+
+-- Task 6.6. View
+/*Create a view that presents analytics for the most recently added quarter in your database. 
+Ensure that the result excludes irrelevant fields such as surrogate keys and duplicate entries.*/
+
+
+CREATE OR REPLACE VIEW vw_quarterly_sales_analytics AS
+
+WITH latest_quarter AS (
+    -- Identify the most recent completed quarter in the dataset
+    SELECT
+        DATE_TRUNC('quarter', MAX(sale_datetime)) AS quarter_start
+    FROM fuel.sale
+)
+
+SELECT
+    -- Transaction timestamp and derived period label
+    s.sale_datetime,
+    'Q' || EXTRACT(QUARTER FROM lq.quarter_start)
+        || ' ' || EXTRACT(YEAR FROM lq.quarter_start) AS quarter,
+
+    -- Sales metrics
+    s.amount_sold,
+    s.unit_price,
+    s.discount_amount,
+    ROUND(
+        (s.amount_sold * s.unit_price) - COALESCE(s.discount_amount, 0),
+        2
+    ) AS total_amount,
+
+    -- Payment method attributes
+    pm.method_name AS payment_method,
+    pm.method_type AS payment_type,
+
+    -- Fuel station and fuel type attributes
+    fs.name AS station_name,
+    ft.name AS fuel_type,
+    ft.unit_of_measure,
+    ft.octane_rating,
+
+    -- Customer information (excluding sensitive fields)
+    c.first_name || ' ' || c.last_name AS customer_full_name,
+    c.loyalty_number,
+
+    -- Employee information (excluding sensitive fields)
+    e.first_name || ' ' || e.last_name AS employee_full_name,
+    e.position
+
+FROM fuel.sale s
+
+INNER JOIN payment_method pm ON pm.payment_method_id = s.payment_method_id
+INNER JOIN fuel_inventory fi ON fi.inventory_id = s.inventory_id
+INNER JOIN fuel_station fs ON fs.station_id = fi.station_id
+INNER JOIN fuel_type ft ON ft.fuel_type_id = fi.fuel_type_id
+INNER JOIN customer c ON c.customer_id = s.customer_id
+INNER JOIN employee e ON e.employee_id = s.employee_id
+
+CROSS JOIN latest_quarter lq
+
+-- Filter data to the most recent full quarter
+WHERE s.sale_datetime >= lq.quarter_start
+  AND s.sale_datetime <  lq.quarter_start + INTERVAL '3 months';
+
+
+/*The view vw_quarterly_sales_analytics provides an analytical dataset focused on the most recent complete quarter available in the database. 
+It automatically determines the latest quarter based on transaction dates and filters sales data accordingly.
+
+The view presents business-ready information by removing surrogate keys and combining relevant details about sales transactions, payment methods, fuel stations, fuel types, customers, and employees.
+
+It is designed for reporting and BI tools, enabling direct analysis of sales performance without additional data transformation.*/
+
+--Usage examples:
+
+--Most popular fuel types
+SELECT
+    fuel_type,
+    SUM(amount_sold) AS total_volume
+FROM vw_quarterly_sales_analytics
+GROUP BY fuel_type
+ORDER BY total_volume DESC;
+
+
+--Sales by payment method
+SELECT
+    payment_method,
+    SUM(total_amount) AS total_sales
+FROM vw_quarterly_sales_analytics
+GROUP BY payment_method;
+
+
