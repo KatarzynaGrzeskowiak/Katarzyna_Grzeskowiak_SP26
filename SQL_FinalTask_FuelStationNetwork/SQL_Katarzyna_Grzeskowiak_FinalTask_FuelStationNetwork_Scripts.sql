@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS city (
     name VARCHAR(100) NOT NULL,
     
 
-     CONSTRAINT fk_address_city FOREIGN KEY (country_id) REFERENCES country(country_id)
+     CONSTRAINT fk_city_country FOREIGN KEY (country_id) REFERENCES country(country_id)
 
     -- NOT NULL on country_id ensures every city belongs to a country
     -- Without it: city without country → inconsistent data
@@ -158,11 +158,6 @@ CREATE TABLE IF NOT EXISTS price (
     CONSTRAINT chk_price_values CHECK (regular_price >= 0 AND discounted_price >= 0),
     
     CONSTRAINT chk_price_date CHECK (price_date >= DATE'2026-01-01'),
-    
-    --A composite UNIQUE constraint on (price_date, inventory_id) ensures that each fuel inventory record has only one price per day, 
-    --while still allowing multiple prices across different fuel types and stations.
-    CONSTRAINT uq_price_inventory_date UNIQUE (inventory_id, price_date)
-    
 ); 
 
 CREATE TABLE IF NOT EXISTS delivery (
@@ -223,10 +218,10 @@ ADD CONSTRAINT chk_sale_discount CHECK (discount_amount >= 0);
 ALTER TABLE delivery 
 ADD CONSTRAINT chk_delivery_status CHECK (status IN ('PLANNED','IN_TRANSIT','DELIVERED','CANCELLED','DELAYED'));
 
-DROP TABLE IF EXISTS sale CASCADE;
-
 ALTER TABLE price
 ADD CONSTRAINT uq_price UNIQUE (inventory_id, price_date);
+--A composite UNIQUE constraint on (price_date, inventory_id) ensures that each fuel inventory record has only one price per day, 
+--while still allowing multiple prices across different fuel types and stations.
 
 ALTER TABLE sale
 ALTER COLUMN unit_price SET NOT NULL;
