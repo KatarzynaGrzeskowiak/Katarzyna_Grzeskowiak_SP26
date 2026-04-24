@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS address (
 
 CREATE TABLE IF NOT EXISTS fuel_station (
     station_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR(150) NOT NULL,
+    name VARCHAR(150) NOT NULL UNIQUE,
     address_id INT NOT NULL,
 
     CONSTRAINT fk_station_address FOREIGN KEY (address_id) REFERENCES address(address_id)
