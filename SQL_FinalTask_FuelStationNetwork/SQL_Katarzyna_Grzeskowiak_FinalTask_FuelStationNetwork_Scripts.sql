@@ -1401,3 +1401,112 @@ FROM vw_quarterly_sales_analytics
 GROUP BY payment_method;
 
 
+--TASK 7. Create a read-only role for the manager. 
+--This role should have permission to perform SELECT queries on the database tables, 
+--and also be able to log in. Please ensure that you adhere to best practices for database security when defining this role
+
+
+
+-- 1. Create a role that can log in
+-- This role will be used by the manager
+CREATE ROLE manager_role
+LOGIN
+PASSWORD 'StrongPassword123!'  -- TODO: replace with a secure password
+NOSUPERUSER                    -- prevents full administrative access
+NOCREATEDB                     -- cannot create new databases
+NOCREATEROLE                   -- cannot create or manage roles
+NOINHERIT;                     -- does not inherit other roles automatically
+
+
+
+-- 2. Allow the role to connect to the database
+GRANT CONNECT ON DATABASE fuel_station_network_db TO manager_role;
+
+
+-- 3. Allow usage of the schema (required to access objects inside it)
+GRANT USAGE ON SCHEMA fuel TO manager_role;
+
+
+-- 4. Grant SELECT permission on all existing tables
+-- This ensures the manager can read all business data
+GRANT SELECT ON ALL TABLES IN SCHEMA fuel TO manager_role;
+
+
+-- 5. Ensure that any new tables created in the future
+-- will automatically grant SELECT access to this role
+ALTER DEFAULT PRIVILEGES IN SCHEMA fuel
+GRANT SELECT ON TABLES TO manager_role;
+
+
+-- 6. Remove default access for all users (PUBLIC role)
+-- This prevents unintended access to database objects
+REVOKE ALL ON SCHEMA fuel FROM PUBLIC;
+
+
+-- The manager_role now:
+-- ✔ can log in to the database
+-- ✔ can read (SELECT) all tables
+-- ✔ cannot modify data (no INSERT, UPDATE, DELETE)
+-- ✔ cannot change database structure
+-- ✔ follows the principle of least privilege
+
+-- EXAMPLE USAGE OF manager_role (READ-ONLY ROLE)
+
+
+-- 1. CREATE USER AND ASSIGN ROLE
+
+-- Create a database user for the manager
+CREATE USER manager_user WITH PASSWORD 'ManagerPass123!';
+
+-- Grant the read-only role to the user
+GRANT manager_role TO manager_user;
+
+-- SIMULATE LOGIN AS MANAGER
+
+-- Switch to manager role (for testing purposes)
+SET ROLE manager_role;
+
+-- Manager can read data from fuel_station table
+SELECT * FROM fuel.fuel_station;
+
+-- Manager can check fuel inventory
+SELECT inventory_id, quantity, station_id FROM fuel.fuel_inventory;
+
+-- Manager can analyze sales data
+SELECT sale_id, sale_datetime, amount_sold, unit_price
+FROM fuel.sale;
+
+--  INVALID OPERATIONS (SHOULD FAIL)
+
+
+-- Attempt to insert data (should fail)
+INSERT INTO fuel.fuel_station (name, address_id)
+VALUES ('Test Station', 1);
+--output ERROR: permission denied for table fuel_station
+
+-- Attempt to update data (should fail)
+UPDATE fuel.fuel_inventory
+SET quantity = 0
+WHERE inventory_id = 1;
+--output ERROR: permission denied for table fuel_inventory
+
+-- Attempt to delete data (should fail)
+DELETE FROM fuel.sale
+WHERE sale_id = 1;
+--output ERROR: permission denied for table sale
+
+-- 5. INVALID STRUCTURE MODIFICATION (SHOULD FAIL)
+
+-- Attempt to create a table (should fail)
+CREATE TABLE fuel.test_table (
+    id INT
+);
+--output ERROR: permission denied for schema fuel
+
+-- Attempt to drop a table (should fail)
+DROP TABLE fuel.fuel_station;
+--output: ERROR: must be owner of table fuel_station
+
+
+-- Return to previous role
+RESET ROLE;
