@@ -123,11 +123,6 @@ GRANT USAGE ON SCHEMA public TO rental;
 
 -- After adding this, the UPDATE operation works correctly.
 
--- Switch to rentaluser role to simulate group permissions
-SET ROLE rentaluser;
---query to see currect user
-SELECT current_user;
-
 -- The dynamic selection of values from related tables requires additional SELECT privileges.
 -- Therefore, SELECT permissions were granted on the customer, inventory, and staff tables.
 -- Without these privileges, the INSERT operation would fail due to insufficient access rights.
@@ -135,6 +130,11 @@ SELECT current_user;
 GRANT SELECT ON customer TO rental;
 GRANT SELECT ON inventory TO rental;
 GRANT SELECT ON staff TO rental;
+
+-- Switch to rentaluser role to simulate group permissions
+SET ROLE rentaluser;
+--query to see currect user
+SELECT current_user;
 
 -- Insert a new row into the rental table using dynamically selected values
 -- Instead of hardcoding specific IDs (e.g. 1,1,1), subqueries are used to retrieve
