@@ -229,16 +229,55 @@ HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
 -- Create a personalized role for an existing customer
 -- Format: client_firstname_lastname
 
-DO $$
+CREATE OR REPLACE FUNCTION create_client_role(
+    p_first_name TEXT,
+    p_last_name TEXT
+)
+RETURNS TEXT AS $$
+DECLARE
+    v_role_name TEXT;
+    v_customer_id INT;
 BEGIN
-    IF NOT EXISTS (
-        SELECT FROM pg_catalog.pg_roles WHERE rolname = 'client_mary_smith'
-    ) THEN
-        CREATE ROLE client_mary_smith LOGIN;
-    END IF;
-END
-$$;
+    v_role_name := 'client_' || LOWER(p_first_name) || '_' || LOWER(p_last_name);
 
+    -- find customer
+    SELECT c.customer_id
+    INTO v_customer_id
+    FROM public.customer c
+    WHERE LOWER(c.first_name) = LOWER(p_first_name)
+      AND LOWER(c.last_name) = LOWER(p_last_name)
+    LIMIT 1;
+
+    IF v_customer_id IS NULL THEN
+        RETURN 'ERROR: customer not found';
+    END IF;
+
+    -- check history
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.rental r
+        INNER JOIN public.payment p ON p.customer_id = r.customer_id
+        WHERE r.customer_id = v_customer_id
+    ) THEN
+        RETURN 'ERROR: customer has no rental/payment history';
+    END IF;
+
+    -- create role
+    IF NOT EXISTS (
+        SELECT FROM pg_catalog.pg_roles WHERE rolname = v_role_name
+    ) THEN
+        EXECUTE format('CREATE ROLE %I LOGIN', v_role_name);
+        RETURN 'SUCCESS: role ' || v_role_name || ' created';
+    ELSE
+        RETURN 'INFO: role ' || v_role_name || ' already exists';
+    END IF;
+
+END;
+$$ LANGUAGE plpgsql;
+
+
+-- Create client role:
+SELECT create_client_role('Mary', 'Smith');
 
 --Check:
 
@@ -250,7 +289,12 @@ SELECT * FROM public.rental WHERE customer_id = 1;
 -- denied access: ERROR: client_mary_smith LOGIN
 SELECT * FROM public.actor;
 
+-- Customer not in database -> ERROR: customer not found
+SELECT create_client_role('Katarzyna', 'Grześkowiak');
+
 RESET ROLE;
+
+
 
 
 -- Task 3. Implement row-level security
