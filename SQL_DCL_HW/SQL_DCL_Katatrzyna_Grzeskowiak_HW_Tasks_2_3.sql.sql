@@ -8,7 +8,7 @@
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT FROM pg_roles WHERE rolname = 'rentaluser'
+        SELECT FROM pg_catalog.pg_roles WHERE rolname = 'rentaluser'
     ) THEN
         CREATE ROLE rentaluser 
 		WITH LOGIN 
@@ -31,7 +31,7 @@ SET ROLE rentaluser;
 SELECT current_user;
 
 -- should fail (no schema usage)
-SELECT * FROM actor;
+SELECT * FROM public.actor;
 -- Expected:
 -- ERROR: permission denied for table actor
 
@@ -42,17 +42,17 @@ RESET ROLE;
 --2.2 Grant "rentaluser" permission allows reading data from the "customer" table. Сheck to make sure this permission works correctly: write a SQL query to select all customers.
 
 --Grant SELECT permission on customer
-GRANT SELECT ON TABLE customer TO rentaluser;
+GRANT SELECT ON TABLE public.customer TO rentaluser;
 
 --Verify permission works
 
 --switch to rentaluser
 SET ROLE rentaluser;
 --check if query work
-SELECT * FROM customer;
+SELECT * FROM public.customer;
 
 --check if query work  -> error permission denied for table actor
-SELECT * FROM actor;
+SELECT * FROM public.actor;
 
 --After switching to this role, a query retrieving all records from the customer table executed successfully, confirming that the permission works as expected.
 --Attempts to access other tables resulted in permission errors, which verifies that access is properly restricted.
@@ -69,7 +69,7 @@ SELECT * FROM actor;
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT FROM pg_roles WHERE rolname = 'rental'
+        SELECT FROM pg_catalog.pg_roles WHERE rolname = 'rental'
     ) THEN
         CREATE ROLE rental;
     END IF;
@@ -87,7 +87,7 @@ GRANT rental TO rentaluser;
 
 -- Grant INSERT and UPDATE privileges on the "rental" table to the "rental" group
 -- This allows all users in the group to add new records and modify existing ones
-GRANT SELECT, INSERT, UPDATE ON TABLE rental TO rental;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.rental TO rental;
 
 
 -- The task required granting only INSERT and UPDATE privileges for the 'rental' role.
@@ -103,7 +103,7 @@ GRANT SELECT, INSERT, UPDATE ON TABLE rental TO rental;
 --In PostgreSQL, granting INSERT on a table does not automatically grant access to its underlying sequence. 
 --Therefore, USAGE and SELECT permissions were granted on the sequence to allow proper insertion of new records.
 --To get the name <table_name>_<column_name>_seq we can also use below query:
-SELECT * FROM pg_sequences
+SELECT * FROM pg_catalog.pg_sequences
 
 
 -- Grant sequence permissions (required for auto-increment ID)
@@ -127,9 +127,9 @@ GRANT USAGE ON SCHEMA public TO rental;
 -- Therefore, SELECT permissions were granted on the customer, inventory, and staff tables.
 -- Without these privileges, the INSERT operation would fail due to insufficient access rights.
 
-GRANT SELECT ON customer TO rental;
-GRANT SELECT ON inventory TO rental;
-GRANT SELECT ON staff TO rental;
+GRANT SELECT ON public.customer TO rental;
+GRANT SELECT ON public.inventory TO rental;
+GRANT SELECT ON public.staff TO rental;
 
 -- Switch to rentaluser role to simulate group permissions
 SET ROLE rentaluser;
@@ -143,27 +143,27 @@ SELECT current_user;
 -- of the current state of the database, making the query more flexible and robust.
 -- This approach avoids dependency on fixed data and better reflects real-world scenarios.
 
-INSERT INTO rental (rental_date, inventory_id, customer_id, staff_id)
+INSERT INTO public.rental (rental_date, inventory_id, customer_id, staff_id)
 VALUES (
     NOW(),
     (SELECT i.inventory_id
-        FROM inventory i
+        FROM public.inventory i
         --selecting only inventory items that are not currently rented, using a NOT EXISTS condition
         WHERE NOT EXISTS (
             SELECT *
-            FROM rental r
+            FROM public.rental r
             WHERE r.inventory_id = i.inventory_id
             AND r.return_date IS NULL
         )
         ORDER BY RANDOM()
         LIMIT 1),
-    (SELECT customer_id FROM customer ORDER BY RANDOM() LIMIT 1),
-    (SELECT staff_id FROM staff ORDER BY RANDOM() LIMIT 1)
+    (SELECT customer_id FROM public.customer ORDER BY RANDOM() LIMIT 1),
+    (SELECT staff_id FROM public.staff ORDER BY RANDOM() LIMIT 1)
 );
 
 --query to check if insert work correct - showing the last 5 
 SELECT *
-FROM rental
+FROM public.rental
 ORDER BY rental_id DESC
 LIMIT 5;
 
@@ -171,11 +171,11 @@ LIMIT 5;
 -- Example: set return_date for one rental record
 -- returning show which row was updated
 
-UPDATE rental
+UPDATE public.rental
 SET return_date = NOW()
 WHERE rental_id IN (
     SELECT rental_id
-    FROM rental
+    FROM public.rental
     WHERE return_date IS NULL
     ORDER BY RANDOM()
     LIMIT 1
@@ -188,14 +188,14 @@ SELECT current_user;
 
 -- 2.5 Revoke the "rental" group's INSERT permission for the "rental" table. Try to insert new rows into the "rental" table make sure this action is denied.
 
-REVOKE INSERT ON TABLE rental FROM rental;
+REVOKE INSERT ON TABLE public.rental FROM rental;
 
 
 SET ROLE rentaluser;
 
 -- Try inserting a new row (this should be denied)
 -- If the user belongs to the "rental" role, this operation will fail
-INSERT INTO rental(rental_date, inventory_id, customer_id, staff_id)
+INSERT INTO public.rental(rental_date, inventory_id, customer_id, staff_id)
 VALUES (NOW(), 1, 1, 1)
 -- Expected result:
 -- ERROR: permission denied for table rental
@@ -216,9 +216,9 @@ RESET ROLE;
 
 -- Find customers who have both rental and payment history
 SELECT c.customer_id, c.first_name, c.last_name
-FROM customer c
-JOIN rental r ON c.customer_id = r.customer_id
-JOIN payment p ON c.customer_id = p.customer_id
+FROM public.customer c
+INNER JOIN public.rental r ON c.customer_id = r.customer_id
+INNER JOIN public.payment p ON c.customer_id = p.customer_id
 GROUP BY c.customer_id
 HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
 
@@ -229,7 +229,7 @@ HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT FROM pg_roles WHERE rolname = 'client_mary_smith'
+        SELECT FROM pg_catalog.pg_roles WHERE rolname = 'client_mary_smith'
     ) THEN
         CREATE ROLE client_mary_smith LOGIN;
     END IF;
@@ -242,10 +242,10 @@ $$;
 SET ROLE client_mary_smith;
 
 -- successful access:
-SELECT * FROM rental WHERE customer_id = 1;
+SELECT * FROM public.rental WHERE customer_id = 1;
 
 -- denied access: ERROR: client_mary_smith LOGIN
-SELECT * FROM actor;
+SELECT * FROM public.actor;
 
 RESET ROLE;
 
@@ -254,10 +254,10 @@ RESET ROLE;
 
 
 -- Enable RLS on rental table
-ALTER TABLE rental ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rental ENABLE ROW LEVEL SECURITY;
 
 -- Enable RLS on payment table
-ALTER TABLE payment ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment ENABLE ROW LEVEL SECURITY;
 
 
 --I assume your logged-in user is linked to customer_id
@@ -265,19 +265,19 @@ ALTER TABLE payment ENABLE ROW LEVEL SECURITY;
 
 -- Allow users to see only their own rental records
 CREATE POLICY rental_owner_policy
-ON rental
+ON public.rental
 FOR SELECT
 USING (customer_id = current_setting('app.current_customer')::INT);
 
 -- Allow users to see only their own payment records
 CREATE POLICY payment_owner_policy
-ON payment
+ON public.payment
 FOR SELECT
 USING (customer_id = current_setting('app.current_customer')::INT);
 
 -- give client Mary Smith access to see payment table
-GRANT SELECT ON rental TO client_mary_smith;
-GRANT SELECT ON payment TO client_mary_smith;
+GRANT SELECT ON public.rental TO client_mary_smith;
+GRANT SELECT ON public.payment TO client_mary_smith;
 --check current user - on postgres its not working in case it is superuser
 SELECT current_user;
 
@@ -289,14 +289,14 @@ SET app.current_customer = '1';
 
 --Demonstrate allowed access (SUCCESS CASE)
 -- Return ONLY customer_id = 1 data
-SELECT * FROM rental;
+SELECT * FROM public.rental;
 
-SELECT * FROM payment;
+SELECT * FROM public.payment;
 
 --Demonstrate denied access (other users’ data blocked)
 -- Will NOT show any data
-SELECT * FROM rental WHERE customer_id = 2;
+SELECT * FROM public.rental WHERE customer_id = 2;
 
-SELECT * FROM payment WHERE customer_id = 2;
+SELECT * FROM public.payment WHERE customer_id = 2;
 
 
