@@ -198,8 +198,23 @@ SET ROLE rentaluser;
 
 -- Try inserting a new row (this should be denied)
 -- If the user belongs to the "rental" role, this operation will fail
-INSERT INTO public.rental(rental_date, inventory_id, customer_id, staff_id)
-VALUES (NOW(), 1, 1, 1)
+INSERT INTO public.rental (rental_date, inventory_id, customer_id, staff_id)
+VALUES (
+    NOW(),
+    (SELECT i.inventory_id
+        FROM public.inventory i
+        --selecting only inventory items that are not currently rented, using a NOT EXISTS condition
+        WHERE NOT EXISTS (
+            SELECT *
+            FROM public.rental r
+            WHERE r.inventory_id = i.inventory_id
+            AND r.return_date IS NULL
+        )
+        ORDER BY RANDOM()
+        LIMIT 1),
+    (SELECT customer_id FROM public.customer ORDER BY RANDOM() LIMIT 1),
+    (SELECT staff_id FROM public.staff ORDER BY RANDOM() LIMIT 1)
+);
 -- Expected result:
 -- ERROR: permission denied for table rental
 --Without revoking the permission, the INSERT operation would be allowed and a new row would be successfully added to the table.
