@@ -23,6 +23,20 @@ GRANT CONNECT ON DATABASE dvdrental TO rentaluser;
 -- Ensure no access to schema objects (optional but recommended for strict restriction)
 REVOKE ALL ON SCHEMA public FROM rentaluser;
 
+-- Check:
+-- Switch to rentaluser
+-- User can connect to database and execute basic queries
+SET ROLE rentaluser;
+
+SELECT current_user;
+
+-- should fail (no schema usage)
+SELECT * FROM actor;
+-- Expected:
+-- ERROR: permission denied for table actor
+
+RESET ROLE;
+
 
 
 --2.2 Grant "rentaluser" permission allows reading data from the "customer" table. Сheck to make sure this permission works correctly: write a SQL query to select all customers.
