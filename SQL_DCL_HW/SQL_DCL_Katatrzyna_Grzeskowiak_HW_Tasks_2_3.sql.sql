@@ -229,6 +229,17 @@ END
 $$;
 
 
+--Check:
+
+SET ROLE client_mary_smith;
+
+-- successful access:
+SELECT * FROM rental WHERE customer_id = 1;
+
+-- denied access: ERROR: client_mary_smith LOGIN
+SELECT * FROM actor;
+
+RESET ROLE;
 
 
 -- Task 3. Implement row-level security
