@@ -111,29 +111,65 @@ GRANT USAGE ON SCHEMA public TO rental;
 
 -- Switch to rentaluser role to simulate group permissions
 SET ROLE rentaluser;
-SET ROLE postgres;
 --query to see currect user
 SELECT current_user;
 
--- Insert a new row into the rental table
--- Only required columns are provided 
+-- The dynamic selection of values from related tables requires additional SELECT privileges.
+-- Therefore, SELECT permissions were granted on the customer, inventory, and staff tables.
+-- Without these privileges, the INSERT operation would fail due to insufficient access rights.
+
+GRANT SELECT ON customer TO rental;
+GRANT SELECT ON inventory TO rental;
+GRANT SELECT ON staff TO rental;
+
+-- Insert a new row into the rental table using dynamically selected values
+-- Instead of hardcoding specific IDs (e.g. 1,1,1), subqueries are used to retrieve
+-- valid existing records from related tables (inventory, customer, staff).
+-- The ORDER BY RANDOM() clause ensures that a valid row is selected regardless
+-- of the current state of the database, making the query more flexible and robust.
+-- This approach avoids dependency on fixed data and better reflects real-world scenarios.
+
 INSERT INTO rental (rental_date, inventory_id, customer_id, staff_id)
-VALUES (NOW(), 1, 1, 1);
+VALUES (
+    NOW(),
+    (SELECT i.inventory_id
+        FROM inventory i
+        --selecting only inventory items that are not currently rented, using a NOT EXISTS condition
+        WHERE NOT EXISTS (
+            SELECT *
+            FROM rental r
+            WHERE r.inventory_id = i.inventory_id
+            AND r.return_date IS NULL
+        )
+        ORDER BY RANDOM()
+        LIMIT 1),
+    (SELECT customer_id FROM customer ORDER BY RANDOM() LIMIT 1),
+    (SELECT staff_id FROM staff ORDER BY RANDOM() LIMIT 1)
+);
 
---query to check if insert work correct
-SELECT * FROM rental
-WHERE inventory_id = 1
-AND customer_id = 1
+--query to check if insert work correct - showing the last 5 
+SELECT *
+FROM rental
+ORDER BY rental_id DESC
+LIMIT 5;
 
--- Update an existing row in the rental table
+-- Update an existing random row in the rental table
 -- Example: set return_date for one rental record
+-- returning show which row was updated
+
 UPDATE rental
 SET return_date = NOW()
-WHERE inventory_id = 1
-AND customer_id = 1
+WHERE rental_id IN (
+    SELECT rental_id
+    FROM rental
+    WHERE return_date IS NULL
+    ORDER BY RANDOM()
+    LIMIT 1
+)
+RETURNING *;
 
-
-
+RESET ROLE;
+SELECT current_user;
 -- 2.5 Revoke the "rental" group's INSERT permission for the "rental" table. Try to insert new rows into the "rental" table make sure this action is denied.
 
 REVOKE INSERT ON TABLE rental FROM rental;
