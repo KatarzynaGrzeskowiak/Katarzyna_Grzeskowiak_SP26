@@ -217,7 +217,16 @@ HAVING COUNT(r.rental_id) > 0 AND COUNT(p.payment_id) > 0;
 
 -- Create a personalized role for an existing customer
 -- Format: client_firstname_lastname
-CREATE ROLE client_mary_smith LOGIN;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_roles WHERE rolname = 'client_mary_smith'
+    ) THEN
+        CREATE ROLE client_mary_smith LOGIN;
+    END IF;
+END
+$$;
 
 
 
