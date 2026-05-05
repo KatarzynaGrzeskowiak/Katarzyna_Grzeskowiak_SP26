@@ -184,9 +184,14 @@ RETURNING *;
 
 RESET ROLE;
 SELECT current_user;
+
+
 -- 2.5 Revoke the "rental" group's INSERT permission for the "rental" table. Try to insert new rows into the "rental" table make sure this action is denied.
 
 REVOKE INSERT ON TABLE rental FROM rental;
+
+
+SET ROLE rentaluser;
 
 -- Try inserting a new row (this should be denied)
 -- If the user belongs to the "rental" role, this operation will fail
@@ -195,6 +200,9 @@ VALUES (NOW(), 1, 1, 1)
 -- Expected result:
 -- ERROR: permission denied for table rental
 --Without revoking the permission, the INSERT operation would be allowed and a new row would be successfully added to the table.
+
+RESET ROLE;
+
 
 
 -- 2.6 Create a personalized role for any customer already existing in the dvd_rental database. 
