@@ -133,7 +133,7 @@ GRANT SELECT ON staff TO rental;
 
 -- Switch to rentaluser role to simulate group permissions
 SET ROLE rentaluser;
---query to see currect user
+-- query to see current user
 SELECT current_user;
 
 -- Insert a new row into the rental table using dynamically selected values
