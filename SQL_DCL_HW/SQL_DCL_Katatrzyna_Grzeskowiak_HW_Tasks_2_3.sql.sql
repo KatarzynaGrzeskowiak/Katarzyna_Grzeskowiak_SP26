@@ -81,7 +81,10 @@ $$;
 -- This allows the user to inherit any privileges assigned to the "rental" role
 GRANT rental TO rentaluser;
 
-
+--Role test:
+SET ROLE rentaluser;
+SELECT current_user;
+RESET ROLE;
 
 --2.4 Grant the "rental" group INSERT and UPDATE permissions for the "rental" table. Insert a new row and update one existing row in the "rental" table under that role. 
 
