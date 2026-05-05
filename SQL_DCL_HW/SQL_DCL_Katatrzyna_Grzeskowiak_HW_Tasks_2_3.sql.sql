@@ -3,9 +3,19 @@
 --2.1. Create a new user with the username "rentaluser" and the password "rentalpassword". Give the user the ability to connect to the database but no other permissions.
 
 -- Create the user with login ability
-CREATE ROLE rentaluser
-WITH LOGIN
-PASSWORD 'rentalpassword';
+-- Since PostgreSQL does not support CREATE ROLE IF NOT EXISTS, 
+-- conditional role creation can be implemented using a DO block with a check against the pg_roles system catalog.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_roles WHERE rolname = 'rentaluser'
+    ) THEN
+        CREATE ROLE rentaluser 
+		WITH LOGIN 
+		PASSWORD 'rentalpassword';
+    END IF;
+END
+$$;
 
 -- Allow the user to connect to the database
 GRANT CONNECT ON DATABASE dvdrental TO rentaluser;
