@@ -18,9 +18,9 @@ INNER JOIN public.rental r ON i.inventory_id = r.inventory_id
 INNER JOIN public.payment p ON r.rental_id = p.rental_id
 WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM CURRENT_DATE)
 	AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM CURRENT_DATE)
-     -- WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
+      --WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM DATE '2017-05-01')
 	--AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM DATE '2017-05-01') 
-GROUP BY name;
+GROUP BY c.category_id;
 
 /*Explanation:
 1. Current quarter is determined using EXTRACT(QUARTER FROM CURRENT_DATE)
@@ -128,7 +128,7 @@ BEGIN
     INNER JOIN public.payment p ON r.rental_id = p.rental_id
     WHERE EXTRACT(YEAR FROM p.payment_date) = EXTRACT(YEAR FROM p_date)
       AND EXTRACT(QUARTER FROM p.payment_date) = EXTRACT(QUARTER FROM p_date)
-    GROUP BY name;
+    GROUP BY c.category_id;
 
 END;
 $$;
@@ -237,7 +237,7 @@ BEGIN
         INNER JOIN public.language l ON f.language_id = l.language_id
         WHERE co.country ILIKE ANY(p_countries)
         GROUP BY 
-            co.country, f.title, f.rating, l.name, f.length, f.release_year
+            co.country_id, f.film_id, l.language_id
     ) sub
     WHERE sub.rnk = 1;
 
