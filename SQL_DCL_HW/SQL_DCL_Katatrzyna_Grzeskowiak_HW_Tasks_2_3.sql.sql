@@ -287,8 +287,31 @@ SELECT current_user;
 -- switch to clinet user
 SET ROLE client_mary_smith;
 
--- Set current user context (example customer_id = 1) - simulate login identity
-SET app.current_customer = '1';
+-- Set current user context - simulate login identity
+-- dynamically set current customer context instead of hardcoded ID
+-- finding Mary with payment and rental history
+
+SELECT set_config(
+    'app.current_customer',
+    customer_id::text,
+    false
+)
+FROM public.customer
+WHERE customer_id IN (
+    SELECT c.customer_id
+    FROM public.customer c
+    INNER JOIN public.rental r ON r.customer_id = c.customer_id
+    INNER JOIN public.payment p ON p.customer_id = c.customer_id
+    WHERE LOWER(c.first_name) = 'mary'
+      AND LOWER(c.last_name) = 'smith'
+    GROUP BY c.customer_id
+    HAVING COUNT(r.rental_id) > 0
+       AND COUNT(p.payment_id) > 0
+)
+LIMIT 1;
+
+-- check current customer:
+SELECT current_setting('app.current_customer', true);
 
 --Demonstrate allowed access (SUCCESS CASE)
 -- Return ONLY customer_id = 1 data
