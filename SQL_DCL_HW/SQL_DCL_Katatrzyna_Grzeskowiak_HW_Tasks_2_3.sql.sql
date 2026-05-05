@@ -51,7 +51,16 @@ SELECT * FROM actor;
 -- Create a new role "rental" that will act as a user group
 -- This role does not have LOGIN privilege, so it cannot be used to connect directly
 -- It is used to group users and manage permissions collectively
-CREATE ROLE rental;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_roles WHERE rolname = 'rental'
+    ) THEN
+        CREATE ROLE rental;
+    END IF;
+END
+$$;
 
 
 -- Add "rentaluser" to the "rental" group
