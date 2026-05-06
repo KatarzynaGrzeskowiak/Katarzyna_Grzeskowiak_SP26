@@ -282,6 +282,9 @@ BEGIN
         SELECT FROM pg_catalog.pg_roles WHERE rolname = v_role_name
     ) THEN
         EXECUTE format('CREATE ROLE %I LOGIN', v_role_name);
+		-- give client Mary Smith access to see payment table
+		EXECUTE format('GRANT SELECT ON public.rental TO %I',v_role_name);
+		EXECUTE format('GRANT SELECT ON public.payment TO %I',v_role_name);
         RETURN 'SUCCESS: role ' || v_role_name || ' created';
     ELSE
         RETURN 'INFO: role ' || v_role_name || ' already exists';
@@ -337,9 +340,6 @@ ON public.payment
 FOR SELECT
 USING (customer_id = current_setting('app.current_customer')::INT);
 
--- give client Mary Smith access to see payment table
-GRANT SELECT ON public.rental TO client_mary_smith;
-GRANT SELECT ON public.payment TO client_mary_smith;
 --check current user - on postgres its not working in case it is superuser
 SELECT current_user;
 
