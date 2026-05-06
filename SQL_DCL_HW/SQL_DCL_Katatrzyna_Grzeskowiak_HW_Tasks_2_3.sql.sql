@@ -329,16 +329,42 @@ ALTER TABLE public.payment ENABLE ROW LEVEL SECURITY;
 
 
 -- Allow users to see only their own rental records
-CREATE POLICY rental_owner_policy
-ON public.rental
-FOR SELECT
-USING (customer_id = current_setting('app.current_customer')::INT);
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'rental'
+          AND policyname = 'rental_owner_policy'
+    ) THEN
+        CREATE POLICY rental_owner_policy
+        ON public.rental
+        FOR SELECT
+        USING (customer_id = current_setting('app.current_customer')::INT);
+    END IF;
+END;
+$$;
 
 -- Allow users to see only their own payment records
-CREATE POLICY payment_owner_policy
-ON public.payment
-FOR SELECT
-USING (customer_id = current_setting('app.current_customer')::INT);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_policies
+        WHERE schemaname = 'public'
+          AND tablename = 'payment'
+          AND policyname = 'payment_owner_policy'
+    ) THEN
+        CREATE POLICY payment_owner_policy
+        ON public.payment
+        FOR SELECT
+        USING (customer_id = current_setting('app.current_customer')::INT);
+    END IF;
+END;
+$$;
+
 
 --check current user - on postgres its not working in case it is superuser
 SELECT current_user;
