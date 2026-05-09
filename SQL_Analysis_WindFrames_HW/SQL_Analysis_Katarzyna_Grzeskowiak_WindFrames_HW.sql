@@ -88,3 +88,69 @@ ORDER BY
     ) AS amount_sold,
 
 */
+
+
+-- Task 2. 
+--You need to create a query that meets the following requirements:
+--Generate a sales report for the 49th, 50th, and 51st weeks of 1999.
+--Include a column named CUM_SUM to display the amounts accumulated during each week.
+--Include a column named CENTERED_3_DAY_AVG to show the average sales for the previous, current, and following days using a centered moving average.
+--For Monday, calculate the average sales based on the weekend sales (Saturday and Sunday) as well as Monday and Tuesday.
+--For Friday, calculate the average sales on Thursday, Friday, and the weekend.
+--
+--
+--Ensure that your calculations are accurate for the beginning of week 49 and the end of week 51.
+--Below is a sample report. Please do not use it as is for your solution.
+
+
+
+
+WITH daily_sales AS (
+    SELECT
+        t.calendar_week_number,
+        t.calendar_year,
+        t.time_id,
+        t.day_name,
+        COALESCE(SUM(s.amount_sold), 0) AS amount_sold
+    FROM sh.times t
+    LEFT JOIN sh.sales s
+        ON s.time_id = t.time_id
+    WHERE t.calendar_year = 1999
+      AND t.calendar_week_number BETWEEN 49 AND 51
+    GROUP BY
+        t.calendar_week_number,
+        t.calendar_year,
+        t.time_id,
+        t.day_name
+)
+
+SELECT
+    calendar_week_number,
+    TO_CHAR(time_id, 'YYYY-MM-DD') AS time_id,
+    day_name,
+    TO_CHAR(amount_sold, 'FM9999999990.00') AS sales,
+
+    -- CUMULATIVE SUM
+    TO_CHAR(
+        SUM(amount_sold) OVER (
+            PARTITION BY calendar_week_number
+            ORDER BY time_id
+            ROWS UNBOUNDED PRECEDING
+        ),
+        'FM9999999990.00'
+    ) AS cum_sum,
+
+    -- CENTERED 3-DAY MOVING AVERAGE
+    TO_CHAR(
+        AVG(amount_sold) OVER (
+            ORDER BY time_id
+            ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+        ),
+        'FM9999999990.00'
+    ) AS centered_3_day_avg
+
+FROM daily_sales
+ORDER BY time_id;
+
+
+
