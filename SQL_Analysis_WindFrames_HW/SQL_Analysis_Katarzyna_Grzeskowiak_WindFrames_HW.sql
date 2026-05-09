@@ -154,3 +154,124 @@ ORDER BY time_id;
 
 
 
+-- Task 3. 
+--Provide 3 instances of utilizing window functions that include a frame clause, using RANGE, ROWS, and GROUPS modes. 
+--Additionally, explain the reason for choosing a specific frame type for each example. 
+--This can be presented as a single query or as three distinct queries.
+
+
+-- Example 1: ROWS mode
+-- 3-row rolling sum of daily store revenue
+
+-- WHY ROWS?
+-- We want exactly 3 physical rows (current + 2 preceding).
+-- The frame moves by row position, not by value — so even if two
+-- days had the same date they would still be counted as separate
+-- slots. This is the right choice when you need a fixed-width
+-- sliding window regardless of the values in the ORDER BY column.
+
+ 
+WITH daily_revenue AS (
+    SELECT * FROM (VALUES
+        ('2024-01-01'::date, 'Store A', 1200),
+        ('2024-01-02'::date, 'Store A', 950),
+        ('2024-01-03'::date, 'Store A', 1100),
+        ('2024-01-04'::date, 'Store A', 1400),
+        ('2024-01-05'::date, 'Store A', 800),
+        ('2024-01-06'::date, 'Store A', 1350),
+        ('2024-01-07'::date, 'Store A', 1600)
+    ) AS t(sale_date, store, revenue)
+)
+SELECT
+    sale_date,
+    store,
+    revenue,
+    SUM(revenue) OVER (
+        PARTITION BY store
+        ORDER BY sale_date
+        ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+    ) AS rolling_sum_3days
+FROM daily_revenue
+ORDER BY sale_date;
+ 
+-- Expected: first row = 1200, second = 2150, third onwards = sum of 3 rows
+ 
+ 
+
+-- Example 2: RANGE mode
+-- Rolling sum of sales within ±3 days of each transaction
+
+-- WHY RANGE?
+-- The frame is defined by a value interval on the ORDER BY column
+-- (the date), not by a row count. All rows whose date falls within
+-- 3 days before or after the current row are automatically included.
+-- Notice that Jan 5 and Jan 6 share a close date cluster — RANGE
+-- pulls them into each other's frames naturally. This is the right
+-- choice for time-series data where the temporal distance matters
+-- more than the number of records.
+
+ 
+WITH transactions AS (
+    SELECT * FROM (VALUES
+        ('2024-01-01'::date, 500),
+        ('2024-01-02'::date, 300),
+        ('2024-01-05'::date, 700),
+        ('2024-01-06'::date, 200),
+        ('2024-01-10'::date, 900),
+        ('2024-01-11'::date, 400),
+        ('2024-01-15'::date, 600)
+    ) AS t(sale_date, amount)
+)
+SELECT
+    sale_date,
+    amount,
+    SUM(amount) OVER (
+        ORDER BY sale_date
+        RANGE BETWEEN INTERVAL '3 days' PRECEDING
+                  AND INTERVAL '3 days' FOLLOWING
+    ) AS sum_within_3days
+FROM transactions
+ORDER BY sale_date;
+ 
+-- Expected: Jan 1 sees Jan 1+2 (within 3 days), Jan 5 sees Jan 2+5+6, etc.
+ 
+ 
+
+-- Example 3: GROUPS mode
+-- Cumulative sum of orders grouped by priority level
+
+-- WHY GROUPS?
+-- Multiple orders share the same priority score (peer groups).
+-- GROUPS treats all rows with the same ORDER BY value as one unit —
+-- they either all enter the frame together or not at all.
+-- Unlike RANGE we don't need to define a numeric distance,
+-- and unlike ROWS we don't split up tied rows arbitrarily.
+-- Perfect when the ordering column has intentional, meaningful ties.
+
+ 
+WITH orders AS (
+    SELECT * FROM (VALUES
+        (1, 'urgent',   1, 250),
+        (2, 'urgent',   1, 180),
+        (3, 'high',     2, 320),
+        (4, 'high',     2, 410),
+        (5, 'high',     2, 90),
+        (6, 'medium',   3, 150),
+        (7, 'medium',   3, 200),
+        (8, 'low',      4, 75)
+    ) AS t(order_id, priority_label, priority_score, order_value)
+)
+SELECT
+    order_id,
+    priority_label,
+    priority_score,
+    order_value,
+    SUM(order_value) OVER (
+        ORDER BY priority_score
+        GROUPS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+    ) AS cumulative_sum_by_priority
+FROM orders
+ORDER BY priority_score, order_id;
+ 
+-- Expected: all 'urgent' rows show sum of urgent orders (430),
+-- all 'high' rows show 430 + sum of high orders (1250), etc.
