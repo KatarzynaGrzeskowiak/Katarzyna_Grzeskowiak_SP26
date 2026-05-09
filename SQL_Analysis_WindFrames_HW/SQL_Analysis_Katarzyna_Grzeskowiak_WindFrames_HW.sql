@@ -12,7 +12,7 @@
 WITH amount_sold_ycc AS (
 	SELECT 
 		c2.country_region,
-		t.calendar_year AS calendar_year, 
+		t.calendar_year, 
 		c3.channel_desc, 
 		SUM(s.amount_sold) AS amount_sold
 	FROM sh.sales s
