@@ -177,7 +177,7 @@ INNER JOIN sh.times t ON s.time_id = t.time_id
 INNER JOIN top_300_all_years ta ON s.cust_id = ta.cust_id
     AND s.channel_id = ta.channel_id
 WHERE t.calendar_year IN (1998, 1999, 2001)
-GROUP BY ch.channel_desc, c.cust_id, c.cust_last_name, c.cust_first_name
+GROUP BY ch.channel_desc, c.cust_id
 ORDER BY ch.channel_desc, amount_sold DESC;
 
 
