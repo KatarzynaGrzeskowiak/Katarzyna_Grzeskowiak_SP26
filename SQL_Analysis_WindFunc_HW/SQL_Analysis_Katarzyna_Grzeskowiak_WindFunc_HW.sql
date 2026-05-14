@@ -64,7 +64,7 @@ WITH crosstab_data AS (
         COALESCE("2000-Q2", 0) AS q2,
         COALESCE("2000-Q3", 0) AS q3,
         COALESCE("2000-Q4", 0) AS q4
-    FROM crosstab(
+    FROM public.crosstab(
         $$
         SELECT
             p.prod_name,
@@ -111,7 +111,6 @@ ORDER BY YEAR_SUM DESC;
 -- where value should be a single aggregated number per product per quarter.
 -- Since window functions do not reduce rows, passing them to crosstab may result
 -- in duplicates and incorrect output. GROUP BY + SUM was used instead.
-
 
 
 
