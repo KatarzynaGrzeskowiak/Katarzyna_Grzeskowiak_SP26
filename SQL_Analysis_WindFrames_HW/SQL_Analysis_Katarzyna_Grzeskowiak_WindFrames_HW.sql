@@ -21,7 +21,7 @@ WITH amount_sold_ycc AS (
 	INNER JOIN sh.channels c3 ON s.channel_id = c3.channel_id 
 	INNER JOIN sh.times t ON s.time_id = t.time_id 
 	--WHERE t.calendar_year BETWEEN 1998 AND 2001
-	AND c2.country_region IN ('Americas', 'Asia','Europe')
+	AND LOWER(c2.country_region) IN ('americas', 'asia','europe')
 	GROUP BY c2.country_region,t.calendar_year, c3.channel_desc
 	),
 	
