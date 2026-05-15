@@ -113,15 +113,28 @@ WITH daily_sales AS (
         t.day_name,
         COALESCE(SUM(s.amount_sold), 0) AS amount_sold
     FROM sh.times t
-    LEFT JOIN sh.sales s
-        ON s.time_id = t.time_id
+    LEFT JOIN sh.sales s ON s.time_id = t.time_id
     WHERE t.calendar_year = 1999
-      AND t.calendar_week_number BETWEEN 49 AND 51
+      AND t.calendar_week_number BETWEEN 48 AND 52  -- extended for boundary context
     GROUP BY
         t.calendar_week_number,
         t.calendar_year,
         t.time_id,
         t.day_name
+),
+windowed AS (
+    SELECT
+        calendar_week_number,
+        time_id,
+        day_name,
+        amount_sold,
+
+        -- neighbours via LAG/LEAD
+        LAG(amount_sold, 1) OVER (ORDER BY time_id) AS prev_1,
+        LAG(amount_sold, 2) OVER (ORDER BY time_id) AS prev_2,
+        LEAD(amount_sold, 1) OVER (ORDER BY time_id) AS next_1,
+        LEAD(amount_sold, 2) OVER (ORDER BY time_id) AS next_2
+    FROM daily_sales
 )
 
 SELECT
@@ -130,7 +143,7 @@ SELECT
     day_name,
     TO_CHAR(amount_sold, 'FM9999999990.00') AS sales,
 
-    -- CUMULATIVE SUM
+    -- CUMULATIVE SUM — only for weeks 49-51
     TO_CHAR(
         SUM(amount_sold) OVER (
             PARTITION BY calendar_week_number
@@ -140,16 +153,26 @@ SELECT
         'FM9999999990.00'
     ) AS cum_sum,
 
-    -- CENTERED 3-DAY MOVING AVERAGE
+    -- CENTERED 3-DAY MOVING AVERAGE with special Mon/Fri logic
     TO_CHAR(
-        AVG(amount_sold) OVER (
-            ORDER BY time_id
-            ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
-        ),
+        CASE day_name
+            -- Monday: Sat(-2), Sun(-1), Mon, Tue(+1)  → 4-day average
+            WHEN 'Monday'
+                THEN (prev_2 + prev_1 + amount_sold + next_1) / 4.0
+
+            -- Friday: Thu(-1), Fri, Sat(+1), Sun(+2)  → 4-day average
+            WHEN 'Friday'
+                THEN (prev_1 + amount_sold + next_1 + next_2) / 4.0
+
+            -- All other days: yesterday, today, tomorrow → 3-day average
+            ELSE
+                (prev_1 + amount_sold + next_1) / 3.0
+        END,
         'FM9999999990.00'
     ) AS centered_3_day_avg
 
-FROM daily_sales
+FROM windowed
+WHERE calendar_week_number BETWEEN 49 AND 51   -- output only the requested weeks
 ORDER BY time_id;
 
 
