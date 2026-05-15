@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS fuel_inventory (
 
     CONSTRAINT chk_inventory_quantity CHECK (quantity >= 0),
     
-    CONSTRAINT chk_inventory_last_update CHECK (last_update >= '2026-01-01')
+    CONSTRAINT chk_inventory_last_update CHECK (last_update >= DATE '2026-01-01')
 );
 
 
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS customer (
     phone VARCHAR(20),
     email VARCHAR(150) NOT NULL UNIQUE,
     
-    CONSTRAINT chk_customer_registration_date CHECK (registration_date >= '2026-01-01'),
+    CONSTRAINT chk_customer_registration_date CHECK (registration_date >= DATE '2026-01-01'),
 
     -- generated full name (no redundancy)
     full_name VARCHAR(210)
