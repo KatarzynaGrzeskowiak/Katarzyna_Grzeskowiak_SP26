@@ -232,7 +232,6 @@ WITH regional_sales AS (
     INNER JOIN sh.customers c ON s.cust_id = c.cust_id
     INNER JOIN sh.countries co ON c.country_id = co.country_id
     WHERE t.calendar_month_desc IN ('2000-01', '2000-02', '2000-03')
-      AND co.country_region IN ('Americas', 'Europe')
     GROUP BY t.calendar_month_desc, p.prod_category, co.country_region
 )
 
