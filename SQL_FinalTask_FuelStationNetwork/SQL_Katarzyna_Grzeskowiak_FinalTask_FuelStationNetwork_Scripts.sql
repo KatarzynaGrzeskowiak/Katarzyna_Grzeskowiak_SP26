@@ -157,7 +157,7 @@ CREATE TABLE IF NOT EXISTS price (
 
     CONSTRAINT chk_price_values CHECK (regular_price >= 0 AND discounted_price >= 0),
     
-    CONSTRAINT chk_price_date CHECK (price_date >= DATE'2026-01-01'),
+    CONSTRAINT chk_price_date CHECK (price_date >= DATE'2026-01-01')
 ); 
 
 CREATE TABLE IF NOT EXISTS delivery (
