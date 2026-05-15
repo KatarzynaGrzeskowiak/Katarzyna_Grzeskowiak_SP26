@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS customer (
 
     -- generated full name (no redundancy)
     full_name VARCHAR(210)
-        GENERATED ALWAYS AS (first_name || ' ' || last_name) STORED
+        GENERATED ALWAYS AS (CONCAT(first_name, ' ', last_name)) STORED
 );
 
 CREATE TABLE IF NOT EXISTS employee (
