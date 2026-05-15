@@ -31,7 +31,7 @@ WITH amount_sold_ycc AS (
 	        calendar_year,
 	        channel_desc,
 	        amount_sold,
-	        ROUND(100 * amount_sold / SUM(amount_sold) OVER ( PARTITION BY country_region, calendar_year), 2) AS proc_channel
+	        100 * amount_sold / SUM(amount_sold) OVER ( PARTITION BY country_region, calendar_year) AS proc_channel
     	FROM amount_sold_ycc
 	),
 	
@@ -69,7 +69,7 @@ SELECT
 
     TO_CHAR(prev_period, 'FM990.00') || ' %' AS "% PREVIOUS PERIOD",
 
-    TO_CHAR(proc_channel - prev_period, 'FM990.00') || ' %' AS "% DIFF"
+    TO_CHAR(ROUND(proc_channel - prev_period,2), 'FM990.00') || ' %' AS "% DIFF"
 
 FROM final_table
 WHERE calendar_year BETWEEN 1999 AND 2001
