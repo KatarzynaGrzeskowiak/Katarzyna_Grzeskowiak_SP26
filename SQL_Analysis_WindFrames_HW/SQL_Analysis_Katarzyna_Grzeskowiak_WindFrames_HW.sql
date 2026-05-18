@@ -121,26 +121,22 @@ WITH daily_sales AS (
         t.calendar_year,
         t.time_id,
         t.day_name
-)
+),
+windowed AS (  -- ← second CTE: compute windows
+    SELECT
+        calendar_week_number,
+        time_id,
+        day_name,
+        amount_sold,
 
-SELECT
-    calendar_week_number,
-    TO_CHAR(time_id, 'YYYY-MM-DD') AS time_id,
-    day_name,
-    TO_CHAR(amount_sold, 'FM9999999990.00') AS sales,
-
-    -- CUMULATIVE SUM
-    TO_CHAR(
+        -- CUMULATIVE SUM
         SUM(amount_sold) OVER (
             PARTITION BY calendar_week_number
             ORDER BY time_id
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        ),
-        'FM9999999990.00'
-    ) AS cum_sum,
+        ) AS cum_sum,
 
-    -- 3-DAY MOVING AVERAGE with special Mon/Fri logic and window frames
-    TO_CHAR(
+        -- 3-DAY MOVING AVERAGE with special Mon/Fri logic
         CASE day_name
             WHEN 'Monday'
                 THEN AVG(amount_sold) OVER (
@@ -157,15 +153,23 @@ SELECT
                     ORDER BY time_id
                     ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING  -- yesterday, today, tomorrow
                 )
-        END,
-        'FM9999999990.00'
-    ) AS centered_3_day_avg
+        END AS centered_3_day_avg
 
-FROM daily_sales
-WHERE calendar_week_number BETWEEN 49 AND 51   -- output only the requested weeks
+    FROM daily_sales
+    -- NO filter here — all weeks 48–52 visible to the window functions
+)
+
+SELECT
+    calendar_week_number,
+    TO_CHAR(time_id, 'YYYY-MM-DD') AS time_id,
+    day_name,
+    TO_CHAR(amount_sold, 'FM9999999990.00') AS sales,
+    TO_CHAR(cum_sum, 'FM9999999990.00') AS cum_sum,
+    TO_CHAR(centered_3_day_avg, 'FM9999999990.00') AS centered_3_day_avg
+
+FROM windowed
+WHERE calendar_week_number BETWEEN 49 AND 51 -- output only the requested weeks
 ORDER BY time_id;
-
-
 
 -- Task 3. 
 --Provide 3 instances of utilizing window functions that include a frame clause, using RANGE, ROWS, and GROUPS modes. 
