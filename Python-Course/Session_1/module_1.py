@@ -38,7 +38,14 @@ def task_3(array: List[int]) -> int:
     """
     Write your code below
     """
-    pass
+    n = len(array)
+
+    for i in range(n):
+        for j in range(i):
+            if array[i] == array[j]:
+                return array[i]
+
+    return -1
 
 
 def task_4(string: str) -> int:
