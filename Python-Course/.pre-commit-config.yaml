@@ -1,6 +1,6 @@
 # Configuration for pre-commit hooks, see: https://pre-commit.com/
-default_language_version:
-  python: python3.9
+#default_language_version:
+ # python: python3.9
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v2.3.0

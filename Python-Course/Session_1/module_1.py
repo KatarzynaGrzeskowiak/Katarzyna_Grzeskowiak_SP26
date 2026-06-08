@@ -5,7 +5,16 @@ def task_1(array: List[int], target: int) -> List[int]:
     """
     Write your code below
     """
-    pass
+    seen = set()
+
+    for num in array:
+        needed = target - num
+
+        if needed in seen:
+            return [needed, num]
+
+        seen.add(num)
+    return []
 
 
 def task_2(number: int) -> int:
