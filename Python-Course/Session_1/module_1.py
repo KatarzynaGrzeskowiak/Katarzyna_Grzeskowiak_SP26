@@ -33,4 +33,10 @@ def task_5(array: List[int]) -> int:
     """
     Write your code below
     """
-    pass
+    smallest = array[0]
+
+    for num in array:
+        if num < smallest:
+            smallest = num
+
+    return smallest
