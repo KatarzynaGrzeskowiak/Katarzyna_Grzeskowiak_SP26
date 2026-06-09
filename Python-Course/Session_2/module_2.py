@@ -32,4 +32,7 @@ def task_7(words: [List[str]]) -> str:
 
 
 def task_8(haystack: str, needle: str) -> int:
-    pass
+    if needle == "":
+        return 0
+
+    return haystack.find(needle)
