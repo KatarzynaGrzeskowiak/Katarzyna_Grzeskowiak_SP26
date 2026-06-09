@@ -24,7 +24,21 @@ def task_5(data: List[Tuple[Any, Any]]) -> Dict[str, List[int]]:
 
 
 def task_6(data: List[Any]):
-    pass
+    return list(set(data))
+
+
+# second solution for task 6 with preserving order of elements
+
+# def task_6(data: List[Any]):
+#     result = []
+#     seen = set()
+
+#     for item in data:
+#         if item not in seen:
+#             result.append(item)
+#             seen.add(item)
+
+#     return result
 
 
 def task_7(words: [List[str]]) -> str:
