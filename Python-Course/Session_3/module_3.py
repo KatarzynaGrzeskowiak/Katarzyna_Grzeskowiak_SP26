@@ -35,15 +35,16 @@ def task_5(matrix: Matrix) -> Matrix:
 
 
 def task_6(queue: str):
-    balance = 0
+    stack = []
+
+    pairs = {")": "(", "]": "[", "}": "{"}
 
     for char in queue:
-        if char == "(":
-            balance += 1
-        elif char == ")":
-            balance -= 1
+        if char in "([{":
+            stack.append(char)
+        elif char in ")]}":
+            if not stack or stack[-1] != pairs[char]:
+                return False
+            stack.pop()
 
-        if balance < 0:
-            return False
-
-    return balance == 0
+    return len(stack) == 0
