@@ -35,4 +35,15 @@ def task_5(matrix: Matrix) -> Matrix:
 
 
 def task_6(queue: str):
-    pass
+    balance = 0
+
+    for char in queue:
+        if char == "(":
+            balance += 1
+        elif char == ")":
+            balance -= 1
+
+        if balance < 0:
+            return False
+
+    return balance == 0
