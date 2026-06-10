@@ -5,7 +5,10 @@ Matrix = List[List[int]]
 
 
 def task_1(exp: int):
-    pass
+    def power(n: int) -> int:
+        return n**exp
+
+    return power
 
 
 def task_2(*args, **kwags):
