@@ -1,8 +1,7 @@
 # from collections import Counter
 import os
 from pathlib import Path
-# from random import choice
-from random import seed
+from random import choice, seed
 from typing import List, Union
 
 # import requests
@@ -20,8 +19,26 @@ PATH_TO_STOP_WORDS = S5_PATH / "stop_words.txt"
 
 
 def task_1():
+    # Set the random seed to ensure reproducible results
     seed(1)
-    pass
+
+    # Read all names, remove whitespace, and convert to lowercase
+    with open(PATH_TO_NAMES, "r", encoding="utf-8") as f:
+        # by if we check if there is sth in line
+        names = [line.strip().lower() for line in f if line.strip()]
+
+    # Read all surnames, remove whitespace, and convert to lowercase
+    with open(PATH_TO_SURNAMES, "r", encoding="utf-8") as f:
+        # by if we check if there is sth in line
+        surnames = [line.strip().lower() for line in f if line.strip()]
+
+    # Sort names alphabetically
+    names.sort()
+
+    # Create the output file and write a random surname for each name
+    with open(PATH_TO_OUTPUT, "w", encoding="utf-8") as f:
+        for name in names:
+            f.write(f"{name} {choice(surnames)}\n")
 
 
 def task_2(top_k: int):
