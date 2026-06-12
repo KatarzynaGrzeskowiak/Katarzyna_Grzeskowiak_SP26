@@ -5,8 +5,10 @@ from pathlib import Path
 from random import choice, seed
 from typing import List, Union
 
-# import requests
+import requests
+
 # from requests.exceptions import ConnectionError
+
 # from gensim.utils import simple_preprocess
 
 
@@ -66,7 +68,24 @@ def task_2(top_k: int):
 
 
 def task_3(url: str):
-    pass
+    try:
+        # Send HTTP request to the given URL
+        response = requests.get(url)
+
+        # Raise HTTPError if the response contains an error status (4xx, 5xx)
+        response.raise_for_status()
+
+        # Return response if request was successful (status 200)
+        return response
+
+    except requests.exceptions.HTTPError as e:
+        # Convert HTTPError (e.g. 403, 404) into RequestException
+        raise requests.exceptions.RequestException(str(e))
+
+    except requests.exceptions.ConnectionError as e:
+        # Convert connection-related errors (no internet, DNS failure, etc.)
+        # into RequestException
+        raise requests.exceptions.RequestException(str(e))
 
 
 def task_4(data: List[Union[int, str, float]]):
