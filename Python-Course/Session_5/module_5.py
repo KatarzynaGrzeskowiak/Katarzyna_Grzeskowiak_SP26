@@ -1,5 +1,6 @@
-# from collections import Counter
 import os
+import re  # to use regular expressions for text processing
+from collections import Counter
 from pathlib import Path
 from random import choice, seed
 from typing import List, Union
@@ -42,7 +43,26 @@ def task_1():
 
 
 def task_2(top_k: int):
-    pass
+    # Load stop words
+    with open(PATH_TO_STOP_WORDS, "r", encoding="utf-8") as f:
+        stop_words = {line.strip().lower() for line in f if line.strip()}
+
+    # Load random_text
+    with open(PATH_TO_TEXT, "r", encoding="utf-8") as f:
+        # read() the entire file content as a single string
+        text = f.read().lower()
+
+    # Extract only alphabetic words
+    words = re.findall(r"[a-z]+", text)
+
+    # Remove stop words
+    filtered_words = [word for word in words if word not in stop_words]
+
+    # Count frequency
+    counts = Counter(filtered_words)
+
+    # Return top_k most common words
+    return counts.most_common(top_k)
 
 
 def task_3(url: str):
