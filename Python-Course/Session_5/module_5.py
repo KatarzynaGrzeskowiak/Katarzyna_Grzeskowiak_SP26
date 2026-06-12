@@ -114,4 +114,25 @@ def task_4(data: List[Union[int, str, float]]):
 
 
 def task_5():
-    pass
+    # Read two values from input and split them
+    a, b = input().split()
+
+    try:
+        # Convert inputs to float (not int!)
+        a = float(a)
+        b = float(b)
+
+        # Perform division
+        result = a / b
+
+    except ValueError:
+        # Triggered when conversion to float fails
+        print("Entered value is wrong")
+
+    except ZeroDivisionError:
+        # Triggered when dividing by zero
+        print("Can't divide by zero")
+
+    else:
+        # Runs only if no exception occurs
+        print(result)
