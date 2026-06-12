@@ -89,7 +89,28 @@ def task_3(url: str):
 
 
 def task_4(data: List[Union[int, str, float]]):
-    pass
+    # Initialize variable to store the total sum
+    total = 0
+
+    # Iterate through each element in the input list
+    for item in data:
+        try:
+            # Try to add the item directly (works for int/float)
+            total += item
+
+        except TypeError:
+            # If TypeError occurs (e.g. string cannot be added to number),
+            # try converting the item to float
+            try:
+                total += float(item)
+
+            except (ValueError, TypeError):
+                # If conversion to float fails, ignore the value
+                # (e.g. non-numeric strings like "abc")
+                pass
+
+    # Return the final computed sum
+    return total
 
 
 def task_5():
