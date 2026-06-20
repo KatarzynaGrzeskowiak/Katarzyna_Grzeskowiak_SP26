@@ -146,8 +146,21 @@ def build_inverted_index(documents: Dict[int, str]) -> InvertedIndex:
     for doc_id, content in documents.items():
         words = re.split(r"\W+", content)
 
+        STOP_WORDS = {
+            "the",
+            "a",
+            "an",
+            "is",
+            "are",
+            "and",
+            "or",
+            "in",
+            "on",
+            "of",
+        }
+
         for word in words:
-            if word:  # skip empty strings
+            if word and word not in STOP_WORDS:  # skip empty strings
                 index[word].add(doc_id)
 
     # convert sets -> lists
