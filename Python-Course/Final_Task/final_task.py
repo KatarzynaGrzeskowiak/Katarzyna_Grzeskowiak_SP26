@@ -208,7 +208,6 @@ def process_query(queries, index) -> None:
     """
     inverted_index = InvertedIndex.load(index)
     for query in queries:
-        print(query[0])
         if isinstance(query, str):
             query = query.strip().split()
 
