@@ -73,14 +73,22 @@ class InvertedIndex:
 
     def query(self, words: List[str]) -> List[int]:
         """Return the list of relevant documents for the given query"""
-        result = set()
+        result = None
 
-        for w in words:
-            w = w.lower()
-            if w in self.index:
-                result.update(self.index[w])
+        for word in words:
+            word = word.lower()
 
-        return sorted(result)
+            if word not in self.index:
+                return []
+
+            docs = set(self.index[word])
+
+            if result is None:
+                result = docs
+            else:
+                result &= docs
+
+        return sorted(result) if result else []
 
     def dump(self, filepath: str) -> None:
         """
