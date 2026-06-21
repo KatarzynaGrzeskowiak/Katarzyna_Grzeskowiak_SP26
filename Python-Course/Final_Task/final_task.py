@@ -2,10 +2,26 @@
 Module for preparing inverted indexes based on uploaded documents
 """
 
+import json
+import re
 import sys
 from argparse import ArgumentParser, ArgumentTypeError, FileType
+from collections import defaultdict
 from io import TextIOWrapper
 from typing import Dict, List
+
+# 're' (regular expressions) is used to split document text into words.
+# It allows us to break text by any non-word characters
+# (e.g. spaces, punctuation),
+# which is necessary for building a clean inverted index.
+
+# 'json' is used to serialize (save) and deserialize (load) the inverted index.
+# We store the index in a .json file so it can be easily saved to disk
+# and restored later.
+
+# 'defaultdict' simplifies building the inverted index.
+# It automatically creates a default value (e.g. set or list) for missing keys,
+# so we do not need to check if a word already exists in the dictionary.
 
 DEFAULT_PATH_TO_STORE_INVERTED_INDEX = "inverted.index"
 
@@ -17,17 +33,23 @@ class EncodedFileType(FileType):
         # the special argument "-" means sys.std{in,out}
         if string == "-":
             if "r" in self._mode:
-                stdin = TextIOWrapper(sys.stdin.buffer, encoding=self._encoding)
+                stdin = TextIOWrapper(
+                    sys.stdin.buffer, encoding=self._encoding
+                )  # noqa: E501
                 return stdin
             if "w" in self._mode:
-                stdout = TextIOWrapper(sys.stdout.buffer, encoding=self._encoding)
+                stdout = TextIOWrapper(
+                    sys.stdout.buffer, encoding=self._encoding
+                )  # noqa: E501
                 return stdout
             msg = 'argument "-" with mode %r' % self._mode
             raise ValueError(msg)
 
         # all other arguments are used as file names
         try:
-            return open(string, self._mode, self._bufsize, self._encoding, self._errors)
+            return open(
+                string, self._mode, self._bufsize, self._encoding, self._errors
+            )  # noqa: E501
         except OSError as exception:
             args = {"filename": string, "error": exception}
             message = "can't open '%(filename)s': %(error)s"
@@ -44,37 +66,81 @@ class InvertedIndex:
     """
 
     def __init__(self, words_ids: Dict[str, List[int]]):
-        pass
+        # ensure uniqueness + sorted lists
+        self.index = {
+            word: sorted(set(doc_ids)) for word, doc_ids in words_ids.items()
+        }  # noqa: E501
 
     def query(self, words: List[str]) -> List[int]:
         """Return the list of relevant documents for the given query"""
-        pass
+        result = None
+
+        for word in words:
+            word = word.lower()
+
+            if word not in self.index:
+                return []
+
+            docs = set(self.index[word])
+
+            if result is None:
+                result = docs
+            else:
+                result &= docs
+
+        return sorted(result) if result else []
 
     def dump(self, filepath: str) -> None:
         """
-        Allow us to write inverted indexes documents to temporary directory or local storage
+        Allow us to write inverted indexes documents
+        to temporary directory or local storage
         :param filepath: path to file with documents
         :return: None
         """
-        pass
+        """Save inverted index to JSON file"""
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(self.index, f, ensure_ascii=False)
 
     @classmethod
     def load(cls, filepath: str):
         """
-        Allow us to upload inverted indexes from either temporary directory or local storage
+        Allow us to upload inverted indexes
+        from either temporary directory or local storage
         :param filepath: path to file with documents
         :return: InvertedIndex
         """
-        pass
+        """Load inverted index from JSON file"""
+        with open(filepath, "r", encoding="utf-8") as f:
+            data = json.load(f)
+
+        # keys become strings automatically
+        return cls(data)
 
 
 def load_documents(filepath: str) -> Dict[int, str]:
     """
-    Allow us to upload documents from either tempopary directory or local storage
+    Allow us to upload documents
+    from either tempopary directory or local storage
     :param filepath: path to file with documents
     :return: Dict[int, str]
     """
-    pass
+    """
+    Load documents from file:
+    doc_id<TAB>content
+    """
+    documents = {}
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+
+            doc_id, content = line.lower().split("\t", 1)
+            doc_id = int(doc_id)
+            documents[doc_id] = content
+
+    return documents
 
 
 def build_inverted_index(documents: Dict[int, str]) -> InvertedIndex:
@@ -83,7 +149,32 @@ def build_inverted_index(documents: Dict[int, str]) -> InvertedIndex:
     :param documents: dict with documents
     :return: InvertedIndex class
     """
-    pass
+    index = defaultdict(set)
+
+    for doc_id, content in documents.items():
+        words = re.split(r"\W+", content)
+
+        STOP_WORDS = {
+            "the",
+            "a",
+            "an",
+            "is",
+            "are",
+            "and",
+            "or",
+            "in",
+            "on",
+            "of",
+        }
+
+        for word in words:
+            if word and word not in STOP_WORDS:  # skip empty strings
+                index[word].add(doc_id)
+
+    # convert sets -> lists
+    index = {word: list(doc_ids) for word, doc_ids in index.items()}
+
+    return InvertedIndex(index)
 
 
 def callback_build(arguments) -> None:
@@ -117,11 +208,12 @@ def process_query(queries, index) -> None:
     """
     inverted_index = InvertedIndex.load(index)
     for query in queries:
-        print(query[0])
         if isinstance(query, str):
             query = query.strip().split()
 
-        doc_indexes = ",".join(str(value) for value in inverted_index.query(query))
+        doc_indexes = ",".join(
+            str(value) for value in inverted_index.query(query)
+        )  # noqa: E501
         print(doc_indexes)
 
 
@@ -157,7 +249,8 @@ def setup_subparsers(parser) -> None:
     query_parser.add_argument(
         "--index",
         default=DEFAULT_PATH_TO_STORE_INVERTED_INDEX,
-        help="specify the path where inverted indexes are. " "The default: %(default)s",
+        help="specify the path where inverted indexes are. "
+        "The default: %(default)s",  # noqa: E501
     )
     query_file_group = query_parser.add_mutually_exclusive_group(required=True)
     query_file_group.add_argument(
