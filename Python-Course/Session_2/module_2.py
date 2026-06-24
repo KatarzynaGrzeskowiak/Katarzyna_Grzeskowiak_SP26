@@ -30,7 +30,7 @@ def task_3(data: Dict[Any, List[str]]):
 
 
 def task_4(data: Dict[str, int]):
-    pass
+    return sorted(data, key=data.get, reverse=True)[:3]
 
 
 def task_5(data: List[Tuple[Any, Any]]) -> Dict[str, List[int]]:
