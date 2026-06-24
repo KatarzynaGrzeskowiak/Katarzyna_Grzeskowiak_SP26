@@ -20,7 +20,13 @@ def task_2(*args, **kwags):
 
 
 def helper(func):
-    pass
+    def wrapper(name: str):
+        print("Hi, friend! What's your name?")
+        result = func(name)
+        print("See you soon!")
+        return result
+
+    return wrapper
 
 
 @helper
