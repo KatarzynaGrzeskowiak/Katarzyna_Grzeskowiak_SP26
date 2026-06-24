@@ -34,7 +34,14 @@ def task_4(data: Dict[str, int]):
 
 
 def task_5(data: List[Tuple[Any, Any]]) -> Dict[str, List[int]]:
-    pass
+    result = {}
+
+    for key, value in data:
+        if key not in result:
+            result[key] = []
+        result[key].append(value)
+
+    return result
 
 
 def task_6(data: List[Any]):
