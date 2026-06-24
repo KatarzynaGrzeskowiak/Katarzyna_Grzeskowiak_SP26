@@ -63,7 +63,19 @@ def task_6(data: List[Any]):
 
 
 def task_7(words: [List[str]]) -> str:
-    pass
+    if not words:
+        return ""
+
+    prefix = words[0]
+
+    for word in words[1:]:
+        while not word.startswith(prefix):
+            prefix = prefix[:-1]
+
+            if not prefix:
+                return ""
+
+    return prefix
 
 
 def task_8(haystack: str, needle: str) -> int:
