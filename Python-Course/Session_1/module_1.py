@@ -12,7 +12,17 @@ def task_2(number: int) -> int:
     """
     Write your code below
     """
-    pass
+    sign = -1 if number < 0 else 1
+    number = abs(number)
+
+    result = 0
+
+    while number > 0:
+        digit = number % 10
+        result = result * 10 + digit
+        number = number // 10
+
+    return result * sign
 
 
 def task_3(array: List[int]) -> int:
