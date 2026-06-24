@@ -13,7 +13,7 @@ def task_1(data_1: Dict[str, int], data_2: Dict[str, int]):
 
 
 def task_2():
-    pass
+    return {key: key**2 for key in range(1, 16)}
 
 
 def task_3(data: Dict[Any, List[str]]):
