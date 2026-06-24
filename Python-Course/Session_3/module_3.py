@@ -1,4 +1,5 @@
 # import time
+import time
 from typing import List
 
 Matrix = List[List[int]]
@@ -35,7 +36,15 @@ def task_3(name: str):
 
 
 def timer(func):
-    pass
+    def wrapper():
+        start_time = time.time()
+        result = func()
+        end_time = time.time()
+        run_time = end_time - start_time
+        print(f"Finished {func.__name__} in {run_time:.4f} secs")
+        return result
+
+    return wrapper
 
 
 @timer
