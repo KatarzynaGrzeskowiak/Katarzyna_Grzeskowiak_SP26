@@ -12,7 +12,11 @@ def task_1(exp: int):
 
 
 def task_2(*args, **kwags):
-    pass
+    for arg in args:
+        print(arg)
+
+    for value in kwags.values():
+        print(value)
 
 
 def helper(func):
