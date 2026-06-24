@@ -53,7 +53,13 @@ def task_4():
 
 
 def task_5(matrix: Matrix) -> Matrix:
-    pass
+    result = []
+    for col in range(len(matrix[0])):
+        new_row = []
+        for row in matrix:
+            new_row.append(row[col])
+        result.append(new_row)
+    return result
 
 
 def task_6(queue: str):
