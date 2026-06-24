@@ -4,7 +4,12 @@ from typing import Any, Dict, List, Tuple
 
 
 def task_1(data_1: Dict[str, int], data_2: Dict[str, int]):
-    pass
+    for key in data_2:
+        if key in data_1:
+            data_1[key] += data_2[key]
+        else:
+            data_1[key] = data_2[key]
+    return data_1
 
 
 def task_2():
