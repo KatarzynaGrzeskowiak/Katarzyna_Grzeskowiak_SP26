@@ -17,7 +17,16 @@ def task_2():
 
 
 def task_3(data: Dict[Any, List[str]]):
-    pass
+    result = [""]
+
+    for values in data.values():
+        new_result = []
+        for prefix in result:
+            for v in values:
+                new_result.append(prefix + v)
+        result = new_result
+
+    return result
 
 
 def task_4(data: Dict[str, int]):
