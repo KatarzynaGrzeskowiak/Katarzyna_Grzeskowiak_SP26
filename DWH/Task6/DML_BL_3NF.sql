@@ -119,14 +119,22 @@ FROM sa_boleto_voucher.src_boleto_voucher;
 -- 1.1 CE_COUNTRIES (Tylko unikalne nazwy państw)
 INSERT INTO BL_3NF.CE_COUNTRIES (COUNTRY_ID, COUNTRY_SRC_ID, COUNTRY_NAME, SOURCE_SYSTEM, SOURCE_ENTITY)
 SELECT NEXTVAL('BL_3NF.SEQ_COUNTRY_ID'), s.country, s.country, s.src_system, s.src_entity
-FROM (SELECT DISTINCT country, src_system, src_entity FROM TMP_GEO_SRC) s
+FROM (
+    SELECT DISTINCT ON (country) country, src_system, src_entity
+    FROM TMP_GEO_SRC
+    ORDER BY country
+) s
 LEFT JOIN BL_3NF.CE_COUNTRIES t ON t.COUNTRY_SRC_ID = s.country
 WHERE t.COUNTRY_ID IS NULL;
 
 -- 1.2 CE_REGIONS
 INSERT INTO BL_3NF.CE_REGIONS (REGION_ID, REGION_SRC_ID, REGION_NAME, COUNTRY_ID, SOURCE_SYSTEM, SOURCE_ENTITY)
 SELECT NEXTVAL('BL_3NF.SEQ_REGION_ID'), s.region, s.region, c.COUNTRY_ID, s.src_system, s.src_entity
-FROM (SELECT DISTINCT region, country, src_system, src_entity FROM TMP_GEO_SRC) s
+FROM (
+    SELECT DISTINCT ON (region, country) region, country, src_system, src_entity
+    FROM TMP_GEO_SRC
+    ORDER BY region, country
+) s
 INNER JOIN BL_3NF.CE_COUNTRIES c ON c.COUNTRY_SRC_ID = s.country
 LEFT JOIN BL_3NF.CE_REGIONS t ON t.REGION_SRC_ID = s.region AND t.COUNTRY_ID = c.COUNTRY_ID
 WHERE t.REGION_ID IS NULL;
@@ -134,7 +142,11 @@ WHERE t.REGION_ID IS NULL;
 -- 1.3 CE_STATES
 INSERT INTO BL_3NF.CE_STATES (STATE_ID, STATE_SRC_ID, STATE_NAME, REGION_ID, SOURCE_SYSTEM, SOURCE_ENTITY)
 SELECT NEXTVAL('BL_3NF.SEQ_STATE_ID'), s.state, s.state, r.REGION_ID, s.src_system, s.src_entity
-FROM (SELECT DISTINCT state, region, src_system, src_entity FROM TMP_GEO_SRC) s
+FROM (
+    SELECT DISTINCT ON (state, region) state, region, src_system, src_entity
+    FROM TMP_GEO_SRC
+    ORDER BY state, region
+) s
 INNER JOIN BL_3NF.CE_REGIONS r ON r.REGION_SRC_ID = s.region
 LEFT JOIN BL_3NF.CE_STATES t ON t.STATE_SRC_ID = s.state AND t.REGION_ID = r.REGION_ID
 WHERE t.STATE_ID IS NULL;
@@ -142,7 +154,11 @@ WHERE t.STATE_ID IS NULL;
 -- 1.4 CE_CITIES
 INSERT INTO BL_3NF.CE_CITIES (CITY_ID, CITY_SRC_ID, CITY_NAME, STATE_ID, SOURCE_SYSTEM, SOURCE_ENTITY)
 SELECT NEXTVAL('BL_3NF.SEQ_CITY_ID'), s.city, s.city, st.STATE_ID, s.src_system, s.src_entity
-FROM (SELECT DISTINCT city, state, src_system, src_entity FROM TMP_GEO_SRC) s
+FROM (
+    SELECT DISTINCT ON (city, state) city, state, src_system, src_entity
+    FROM TMP_GEO_SRC
+    ORDER BY city, state
+) s
 INNER JOIN BL_3NF.CE_STATES st ON st.STATE_SRC_ID = s.state
 LEFT JOIN BL_3NF.CE_CITIES t ON t.CITY_SRC_ID = s.city AND t.STATE_ID = st.STATE_ID
 WHERE t.CITY_ID IS NULL;
@@ -341,9 +357,13 @@ COMMIT;
 INSERT INTO BL_3NF.CE_PAYMENTS (PAYMENT_ID, PAYMENT_SRC_ID, PAYMENT_TYPE_NAME, PAYMENT_TYPE_DESC, SOURCE_SYSTEM, SOURCE_ENTITY)
 SELECT NEXTVAL('BL_3NF.SEQ_PAYMENT_ID'), s.payment_type, s.payment_type, INITCAP(REPLACE(s.payment_type, '_', ' ')) || ' Payment', s.src_system, s.src_entity
 FROM (
-    SELECT DISTINCT COALESCE(payment_type, 'n.a.') AS payment_type, dwh_source_system AS src_system, 'sa_credit_debit.src_credit_debit' AS src_entity FROM sa_credit_debit.src_credit_debit
-    UNION
-    SELECT DISTINCT COALESCE(payment_type, 'n.a.'), dwh_source_system, 'sa_boleto_voucher.src_boleto_voucher' FROM sa_boleto_voucher.src_boleto_voucher
+    SELECT DISTINCT ON (payment_type) payment_type, src_system, src_entity
+    FROM (
+        SELECT COALESCE(payment_type, 'n.a.') AS payment_type, dwh_source_system AS src_system, 'sa_credit_debit.src_credit_debit' AS src_entity FROM sa_credit_debit.src_credit_debit
+        UNION ALL
+        SELECT COALESCE(payment_type, 'n.a.'), dwh_source_system, 'sa_boleto_voucher.src_boleto_voucher' FROM sa_boleto_voucher.src_boleto_voucher
+    ) inner_src
+    ORDER BY payment_type
 ) s
 LEFT JOIN BL_3NF.CE_PAYMENTS t ON t.PAYMENT_SRC_ID = s.payment_type
 WHERE t.PAYMENT_ID IS NULL;
