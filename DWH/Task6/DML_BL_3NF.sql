@@ -441,11 +441,9 @@ COMMIT;
 
 -- =====================================================================
 -- 6. CE_CUSTOMERS_SCD (Type 2)
---    6.1 Existing customers whose LOYALTY_STATUS changed -> close old
---        version (END_DT/IS_ACTIVE)
---    6.2 New customers + customers just closed above -> insert new
---        active version
 -- =====================================================================
+
+-- STEP 6.1: Extract raw customer data from staging tables using UNION ALL
 CREATE TEMP TABLE IF NOT EXISTS TMP_CUSTOMER_SRC AS
 SELECT customer_id, unique_id, zip_code, age_group, loyalty_status,
        CAST(NULL AS TEXT) AS gender, customer_type, preferred_contact, CAST(NULL AS INTEGER) AS registration_year,
@@ -457,27 +455,42 @@ SELECT customer_id, unique_id, zip_code, age_group, loyalty_status,
        dwh_source_system, 'sa_boleto_voucher.src_boleto_voucher'
 FROM sa_boleto_voucher.src_boleto_voucher;
 
+-- STEP 6.2: Deduplicate records by customer_id and apply default values for nulls
 CREATE TEMP TABLE IF NOT EXISTS TMP_CUSTOMER_DEDUP AS
 SELECT DISTINCT ON (customer_id)
-       customer_id, COALESCE(unique_id, 'n.a.') AS unique_id, COALESCE(zip_code, 'n.a.') AS zip_code,
-       COALESCE(age_group, 'n.a.') AS age_group, COALESCE(loyalty_status, 'n.a.') AS loyalty_status,
-       COALESCE(gender, 'n.a.') AS gender, COALESCE(customer_type, 'n.a.') AS customer_type,
-       COALESCE(preferred_contact, 'n.a.') AS preferred_contact, COALESCE(registration_year, -1) AS registration_year,
-       src_system, src_entity
+        customer_id,
+        COALESCE(unique_id, 'n.a.') AS unique_id,
+        COALESCE(zip_code, 'n.a.') AS zip_code,
+        COALESCE(age_group, 'n.a.') AS age_group,
+        COALESCE(loyalty_status, 'n.a.') AS loyalty_status,
+        COALESCE(gender, 'n.a.') AS gender,
+        COALESCE(customer_type, 'n.a.') AS customer_type,
+        COALESCE(preferred_contact, 'n.a.') AS preferred_contact,
+        COALESCE(registration_year, -1) AS registration_year,
+        src_system,
+        src_entity
 FROM TMP_CUSTOMER_SRC
 ORDER BY customer_id;
 
--- KROK 6.1: Zamykanie starych wersji (Dodano indeksy w celu przyspieszenia UPDATE)
-CREATE INDEX IF NOT EXISTS idx_tmp_cust_dedup ON TMP_CUSTOMER_DEDUP (customer_id);
+-- STEP 6.3: Identify target records that need to be expired due to changes in LOYALTY_STATUS
+-- This acts as a driving table to decouple the UPDATE and INSERT phases within the transaction
+CREATE TEMP TABLE IF NOT EXISTS TMP_CUST_TO_CLOSE AS
+SELECT t.CUSTOMER_SRC_ID
+FROM BL_3NF.CE_CUSTOMERS_SCD t
+INNER JOIN TMP_CUSTOMER_DEDUP s ON t.CUSTOMER_SRC_ID = s.customer_id
+WHERE t.IS_ACTIVE = 'Y'
+  AND t.LOYALTY_STATUS <> s.loyalty_status;
 
+
+-- STEP 6.4: Expire the historical records by setting END_DT and marking IS_ACTIVE as 'N'
 UPDATE BL_3NF.CE_CUSTOMERS_SCD t
-SET END_DT = CURRENT_DATE - 1, IS_ACTIVE = 'N'
-FROM TMP_CUSTOMER_DEDUP s
-WHERE t.CUSTOMER_SRC_ID = s.customer_id
-  AND t.IS_ACTIVE = 'Y'
-  AND LOWER(t.LOYALTY_STATUS) <> LOWER(s.loyalty_status);
+SET END_DT = CURRENT_DATE - 1,
+    IS_ACTIVE = 'N'
+FROM TMP_CUST_TO_CLOSE c
+WHERE t.CUSTOMER_SRC_ID = c.CUSTOMER_SRC_ID
+  AND t.IS_ACTIVE = 'Y';
 
--- KROK 6.2: Wstawianie nowych rekordów (Zabezpieczenie przed Cross-Joinem poprzez podzapytanie unikalne)
+-- STEP 6.5: Insert brand new customers AND the new active history versions for existing customers
 INSERT INTO BL_3NF.CE_CUSTOMERS_SCD (CUSTOMER_ID, CUSTOMER_SRC_ID, CUSTOMER_UNIQUE_SRC_ID, GEOGRAPHY_ID, AGE_GROUP, LOYALTY_STATUS,
                                       GENDER, CUSTOMER_TYPE, PREFERRED_CONTACT, REGISTRATION_YEAR,
                                       START_DT, END_DT, IS_ACTIVE, SOURCE_SYSTEM, SOURCE_ENTITY)
@@ -485,19 +498,22 @@ SELECT NEXTVAL('BL_3NF.SEQ_CUSTOMER_ID'), s.customer_id, s.unique_id, COALESCE(g
        s.gender, s.customer_type, s.preferred_contact, s.registration_year,
        CURRENT_DATE, DATE '9999-12-31', 'Y', s.src_system, s.src_entity
 FROM TMP_CUSTOMER_DEDUP s
--- Bezpieczne złączenie geografii - wyciągamy unikalny ID dla danego kodu pocztowego
 LEFT JOIN (
     SELECT DISTINCT ON (GEOGRAPHY_SRC_ID) GEOGRAPHY_SRC_ID, GEOGRAPHY_ID
     FROM BL_3NF.CE_GEOGRAPHIES
     ORDER BY GEOGRAPHY_SRC_ID, GEOGRAPHY_ID
-) g ON LOWER(g.GEOGRAPHY_SRC_ID) = LOWER(s.zip_code)
+) g ON g.GEOGRAPHY_SRC_ID = s.zip_code
+-- Join against the target table to see if an active version already exists
 LEFT JOIN BL_3NF.CE_CUSTOMERS_SCD t ON t.CUSTOMER_SRC_ID = s.customer_id AND t.IS_ACTIVE = 'Y'
-WHERE t.CUSTOMER_ID IS NULL;
+-- Process condition: Insert if the customer is entirely new OR if their previous version was just expired
+WHERE t.CUSTOMER_ID IS NULL
+   OR s.customer_id IN (SELECT CUSTOMER_SRC_ID FROM TMP_CUST_TO_CLOSE);
 
+-- Clean up session-level temporary objects
 DROP TABLE IF EXISTS TMP_CUSTOMER_SRC;
 DROP TABLE IF EXISTS TMP_CUSTOMER_DEDUP;
+DROP TABLE IF EXISTS TMP_CUST_TO_CLOSE;
 COMMIT;
-
 
 -- =====================================================================
 -- 7. CE_SALES (header - one row per distinct order)
