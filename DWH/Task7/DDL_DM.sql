@@ -7,7 +7,6 @@ CREATE SCHEMA IF NOT EXISTS BL_DM;
 
 COMMIT;
 
-DROP TABLE BL_DM.DIM_TIME_DAY
 
 /* =========================================================
    DIM TIME
