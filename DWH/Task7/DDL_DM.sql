@@ -27,7 +27,7 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_TIME_DAY
 (
-    TIME_SURR_ID   BIGINT      NOT NULL,
+    TIME_SURR_ID   BIGINT      NOT NULL PRIMARY KEY,
 
     EVENT_DT       DATE        NOT NULL,
     YEAR           INT,
@@ -63,7 +63,7 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_CUSTOMERS_SCD
 (
-    CUSTOMER_SURR_ID   BIGINT        NOT NULL,
+    CUSTOMER_SURR_ID   BIGINT        NOT NULL PRIMARY KEY,
     CUSTOMER_SRC_ID    VARCHAR(2000) NOT NULL,
 
     AGE_GROUP          VARCHAR(20),
@@ -108,7 +108,7 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_PRODUCTS
 (
-    PRODUCT_SURR_ID      BIGINT        NOT NULL,
+    PRODUCT_SURR_ID      BIGINT        NOT NULL PRIMARY KEY,
     PRODUCT_SRC_ID       VARCHAR(2000) NOT NULL,
 
     NAME_LENGTH          INT          NOT NULL,
@@ -160,7 +160,7 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_SELLERS
 (
-    SELLER_SURR_ID   			BIGINT        NOT NULL,
+    SELLER_SURR_ID   			BIGINT        NOT NULL PRIMARY KEY,
     SELLER_SRC_ID    			VARCHAR(2000) NOT NULL,
 
     RATING           			NUMERIC(3,2) NOT NULL,
@@ -206,15 +206,15 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_GEOGRAPHIES
 (
-    GEOGRAPHY_SURR_ID BIGINT       NOT NULL,
-    ZIP_CODE          VARCHAR(2000)  NOT NULL,
+    GEOGRAPHY_SURR_ID BIGINT        NOT NULL PRIMARY KEY,
+    ZIP_CODE          VARCHAR(2000) NOT NULL,
 
-    CITY              VARCHAR(100) NOT NULL,
-    STATE             VARCHAR(10)  NOT NULL,
-    REGION            VARCHAR(50)  NOT NULL,
-    COUNTRY           VARCHAR(50)  NOT NULL,
-    LATITUDE          DECIMAL(9,6) NOT NULL,
-    LONGITUDE         DECIMAL(9,6) NOT NULL,
+    CITY              VARCHAR(100)  NOT NULL,
+    STATE             VARCHAR(10)   NOT NULL,
+    REGION            VARCHAR(50)   NOT NULL,
+    COUNTRY           VARCHAR(50)   NOT NULL,
+    LATITUDE          DECIMAL(9,6)  NOT NULL,
+    LONGITUDE         DECIMAL(9,6)  NOT NULL,
 
 	SOURCE_SYSTEM     VARCHAR(2000) NOT NULL,
    	SOURCE_ENTITY     VARCHAR(2000) NOT NULL,
@@ -250,7 +250,7 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.DIM_PAYMENTS
 (
-    PAYMENT_SURR_ID  	 BIGINT       	NOT NULL,
+    PAYMENT_SURR_ID  	 BIGINT       	NOT NULL PRIMARY KEY,
     PAYMENT_SRC_ID    	VARCHAR(2000) 	NOT NULL,
 
     PAYMENT_TYPE      	VARCHAR(50)  	NOT NULL,
@@ -286,16 +286,16 @@ COMMIT;
    ========================================================= */
 CREATE TABLE IF NOT EXISTS BL_DM.FCT_SALES_DD
 (
-    SALES_SURR_ID       BIGINT      NOT NULL,
+    SALES_SURR_ID       BIGINT       NOT NULL PRIMARY KEY,
 
-    EVENT_DT            DATE        NOT NULL,
+    EVENT_DT            DATE         NOT NULL,
 
-    TIME_SURR_ID        BIGINT      NOT NULL,
-    CUSTOMER_SURR_ID    BIGINT      NOT NULL,
-    PRODUCT_SURR_ID     BIGINT      NOT NULL,
-    SELLER_SURR_ID      BIGINT      NOT NULL,
-    GEOGRAPHY_SURR_ID   BIGINT      NOT NULL,
-    PAYMENT_SURR_ID     BIGINT      NOT NULL,
+    TIME_SURR_ID        BIGINT       NOT NULL,
+    CUSTOMER_SURR_ID    BIGINT       NOT NULL,
+    PRODUCT_SURR_ID     BIGINT       NOT NULL,
+    SELLER_SURR_ID      BIGINT       NOT NULL,
+    GEOGRAPHY_SURR_ID   BIGINT       NOT NULL,
+    PAYMENT_SURR_ID     BIGINT       NOT NULL,
 
     ORDER_SRC_ID        VARCHAR(100) NOT NULL,
     ORDER_ITEM_SRC_ID   VARCHAR(100) NOT NULL,
@@ -310,8 +310,8 @@ CREATE TABLE IF NOT EXISTS BL_DM.FCT_SALES_DD
     REVIEW_SCORE        DECIMAL(3,2),
     QUANTITY            INT,
 
-    INSERT_DT           TIMESTAMP NOT NULL,
-    UPDATE_DT           TIMESTAMP NOT NULL
+    INSERT_DT           TIMESTAMP    NOT NULL,
+    UPDATE_DT           TIMESTAMP    NOT NULL
 );
 
 COMMIT;
