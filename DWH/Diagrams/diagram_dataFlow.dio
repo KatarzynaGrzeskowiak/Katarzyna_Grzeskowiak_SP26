@@ -1,0 +1,91 @@
+<mxfile host="65bd71144e">
+    <diagram id="MJg3EZVpH3VEGSpStRld" name="Page-1">
+        <mxGraphModel dx="3465" dy="1248" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="700" background="#FFFFFF" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="958" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;noLabel=0;" parent="1" vertex="1">
+                    <mxGeometry x="80" y="1010" width="340" height="690" as="geometry"/>
+                </mxCell>
+                <mxCell id="960" value="&lt;font style=&quot;font-size: 37px;&quot;&gt;Data Source&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="110" y="1080" width="290" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="961" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;noLabel=0;" parent="1" vertex="1">
+                    <mxGeometry x="630" y="1000" width="340" height="710" as="geometry"/>
+                </mxCell>
+                <mxCell id="962" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;strokeWidth=3;strokeColor=light-dark(#532bbf, #ededed);textOpacity=40;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="1250" width="84" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="963" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;strokeWidth=3;strokeColor=light-dark(#532bbf, #ededed);textOpacity=40;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="1230" width="84" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="964" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;strokeWidth=3;strokeColor=light-dark(#532bbf, #ededed);textOpacity=40;" parent="1" vertex="1">
+                    <mxGeometry x="300" y="1210" width="84" height="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="965" value="&lt;font style=&quot;font-size: 37px;&quot;&gt;Staging Area&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="660" y="1070" width="290" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="966" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;noLabel=0;" parent="1" vertex="1">
+                    <mxGeometry x="1180" y="1000" width="360" height="830" as="geometry"/>
+                </mxCell>
+                <mxCell id="970" value="&lt;font style=&quot;font-size: 37px;&quot;&gt;3NF Core Layer&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1210" y="1070" width="300" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="971" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;noLabel=0;" parent="1" vertex="1">
+                    <mxGeometry x="1760" y="1010" width="340" height="850" as="geometry"/>
+                </mxCell>
+                <mxCell id="974" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;strokeWidth=3;strokeColor=light-dark(#532bbf, #ededed);" parent="1" vertex="1">
+                    <mxGeometry x="1780" y="1220" width="170" height="80" as="geometry"/>
+                </mxCell>
+                <mxCell id="975" value="&lt;font style=&quot;font-size: 37px;&quot;&gt;Dimensional Layer&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1790" y="1080" width="290" height="100" as="geometry"/>
+                </mxCell>
+                <mxCell id="981" value="&lt;font style=&quot;font-size: 26px;&quot;&gt;file_fdw connection&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="430" y="1250" width="200" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="982" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;De-duplication, Multi-Source Alignment &amp;amp; 3NF Normalization&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1000" y="1282.5" width="160" height="217.5" as="geometry"/>
+                </mxCell>
+                <mxCell id="983" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;Star Schema Denormalization &amp;amp; Surrogate Key Mapping&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="1560" y="1480" width="180" height="175" as="geometry"/>
+                </mxCell>
+                <mxCell id="988" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;External Tables:&lt;/font&gt;&lt;div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- ext_credit_debit&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- ext_boleto_voucher&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;Source Table:&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- src_credit_debit&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- src_boleto_voucher&lt;/font&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;arcSize=17;spacingLeft=25;" parent="1" vertex="1">
+                    <mxGeometry x="670" y="1315" width="250" height="255" as="geometry"/>
+                </mxCell>
+                <mxCell id="990" value="" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="120" y="1330" width="240" height="240" as="geometry"/>
+                </mxCell>
+                <mxCell id="991" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;Star Schema Model:&lt;/font&gt;&lt;div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- FCT_SALES_DD&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_DATE&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_CUSTOMERS_SCD&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_PRODUCTS&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_SELLERS&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_GEOGRAPHIES&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- DIM_PAYMENTS&lt;/font&gt;&lt;/div&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=30;" parent="1" vertex="1">
+                    <mxGeometry x="1780" y="1380" width="310" height="265" as="geometry"/>
+                </mxCell>
+                <mxCell id="992" value="&lt;font style=&quot;font-size: 33px;&quot;&gt;Metadata&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+                    <mxGeometry x="240" y="1920" width="1810" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="1004" value="&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px; background-color: transparent;&quot;&gt;System1 [.csv]:&amp;nbsp;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;- Credit Card&lt;/font&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 22px;&quot;&gt;- Debit Card&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 22px;&quot;&gt;&lt;br&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 22px;&quot;&gt;System 2 [.csv]:&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;font-size: 22px;&quot;&gt;- Boleto&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px; background-color: transparent;&quot;&gt;- Voucher&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;text-align: left;&quot;&gt;&lt;font style=&quot;font-size: 22px;&quot;&gt;&lt;br&gt;&lt;/font&gt;&lt;/div&gt;&lt;/div&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacingLeft=38;" parent="1" vertex="1">
+                    <mxGeometry x="110" y="1380" width="230" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="1008" value="&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;Normalized Core Entities:&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_SALES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_SALE_ITEMS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_CUSTOMERS_SCD&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_SELLERS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_PRODUCTS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_SUBCATEGORIES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_CATEGORIES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_GEOGRAPHIES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_CITIES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_STATES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_REGIONS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_COUNTRIES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_PAYMENTS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_DATES&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_MONTHS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px;&quot;&gt;- CE_QUARTERS&lt;/span&gt;&lt;br style=&quot;color: rgb(63, 63, 63); scrollbar-color: rgb(226, 226, 226) rgb(251, 251, 251); font-size: 22px;&quot;&gt;&lt;div style=&quot;&quot;&gt;&lt;span style=&quot;color: rgb(63, 63, 63); font-size: 22px; background-color: transparent;&quot;&gt;- CE_YEARS&lt;/span&gt;&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=23;" parent="1" vertex="1">
+                    <mxGeometry x="1200" y="1217.5" width="310" height="535" as="geometry"/>
+                </mxCell>
+                <mxCell id="1012" value="" style="endArrow=classic;html=1;strokeWidth=11;" edge="1" parent="1">
+                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="430" y="1453" as="sourcePoint"/>
+                        <mxPoint x="610" y="1453" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="1013" value="" style="endArrow=classic;html=1;strokeWidth=11;" edge="1" parent="1">
+                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="990" y="1580" as="sourcePoint"/>
+                        <mxPoint x="1170" y="1580" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="1014" value="" style="endArrow=classic;html=1;strokeWidth=11;" edge="1" parent="1">
+                    <mxGeometry width="50" height="50" relative="1" as="geometry">
+                        <mxPoint x="1560" y="1720" as="sourcePoint"/>
+                        <mxPoint x="1740" y="1720" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
