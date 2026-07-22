@@ -1204,21 +1204,21 @@ BEGIN
         COALESCE(s.SALES_ID, -1)::INT AS out_sales_id,
         COALESCE(p.PRODUCT_ID, -1)::INT AS out_product_id,
         COALESCE(sl.SELLER_ID, -1)::INT AS out_seller_id,
-        src.price::NUMERIC AS out_price,
-        src.freight_value::NUMERIC AS out_freight_value,
-        src.prod_cost::NUMERIC AS out_product_cost,
-        src.ship_cost::NUMERIC AS out_shipping_cost,
+        src.price AS out_price,
+        src.freight_value AS out_freight_value,
+        src.prod_cost AS out_product_cost,
+        src.ship_cost AS out_shipping_cost,
         src.sys_src::VARCHAR AS out_source_system,
         src.ent_src::VARCHAR AS out_source_entity
     FROM (
-        -- System 1 (Credit/Debit) - Brak product_cost i shipping_cost (wstawiamy NULL)
+        -- System 1 (Credit/Debit) - Brak product_cost i shipping_cost
         SELECT
             (order_id || '-' || order_item_id) AS src_item_id,
             order_id AS src_order_id,
             product_id AS src_prod_id,
             seller_id AS src_sell_id,
-            price AS price,
-            freight_value AS freight_value,
+            CASE WHEN price ~ '^-?[0-9]+(\.[0-9]+)?$' THEN price::NUMERIC ELSE 0 END AS price,
+            CASE WHEN freight_value ~ '^-?[0-9]+(\.[0-9]+)?$' THEN freight_value::NUMERIC ELSE 0 END AS freight_value,
             NULL::NUMERIC AS prod_cost,
             NULL::NUMERIC AS ship_cost,
             dwh_source_system AS sys_src,
@@ -1227,16 +1227,20 @@ BEGIN
 
         UNION ALL
 
-        -- System 2 (Boleto/Voucher)
+        -- System 2 (Boleto/Voucher) - Bezpieczna konwersja VARCHAR -> NUMERIC dla kosztów
         SELECT
             (order_id || '-' || order_item_id) AS src_item_id,
             order_id AS src_order_id,
             product_id AS src_prod_id,
             seller_id AS src_sell_id,
-            price AS price,
-            freight_value AS freight_value,
-            product_cost AS prod_cost,
-            shipping_cost AS ship_cost,
+            CASE WHEN price ~ '^-?[0-9]+(\.[0-9]+)?$' THEN price::NUMERIC ELSE 0 END AS price,
+            CASE WHEN freight_value ~ '^-?[0-9]+(\.[0-9]+)?$' THEN freight_value::NUMERIC ELSE 0 END AS freight_value,
+-- Using NULL::NUMERIC instead of 0 for missing cost attributes in System 1 (credit/debit).
+-- In Data Warehousing semantics, NULL represents "missing/unknown data" (System 1 does not capture product/shipping costs),
+-- whereas 0 represents a explicit financial value (e.g., free shipping or zero cost).
+-- Preserving NULL prevents skewing business metrics like AVG() or aggregated profit calculations.
+            CASE WHEN product_cost ~ '^-?[0-9]+(\.[0-9]+)?$' THEN product_cost::NUMERIC ELSE NULL END AS prod_cost,
+            CASE WHEN shipping_cost ~ '^-?[0-9]+(\.[0-9]+)?$' THEN shipping_cost::NUMERIC ELSE NULL END AS ship_cost,
             dwh_source_system AS sys_src,
             'sa_boleto_voucher.src_boleto_voucher' AS ent_src
         FROM sa_boleto_voucher.src_boleto_voucher
@@ -1252,7 +1256,6 @@ BEGIN
     ORDER BY src.src_item_id;
 END;
 $$;
-
 
 CREATE OR REPLACE PROCEDURE BL_CL.PR_LOAD_CE_SALE_ITEMS()
 LANGUAGE plpgsql AS $$
