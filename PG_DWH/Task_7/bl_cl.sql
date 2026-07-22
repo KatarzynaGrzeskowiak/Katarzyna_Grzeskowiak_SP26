@@ -1042,7 +1042,7 @@ END;
 $$;
 
 -------------------------------------------------------------------------------
--- 3.16 CE_SALES (Headers)
+-- 3.16 CE_SALES
 -------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION bl_cl.fn_get_new_sales()
 RETURNS TABLE (
@@ -1066,9 +1066,29 @@ BEGIN
         COALESCE(p.PAYMENT_ID, -1)::INT AS out_payment_id,
         COALESCE(d.DATE_ID, -1)::INT AS out_date_id,
         COALESCE(sub.status, 'n.a.')::VARCHAR AS out_order_status,
-        sub.pay_val::NUMERIC AS out_payment_value,
-        sub.pay_inst::INT AS out_payment_installments,
-        sub.rev_score::INT AS out_review_score,
+-- SAFE CAST FOR PAYMENT VALUE (handles "30.maj" and non-numeric garbage)
+        COALESCE(
+            CASE
+                WHEN sub.pay_val ~ '^-?[0-9]+(\.[0-9]+)?$' THEN sub.pay_val::NUMERIC
+                ELSE 0
+            END, 0
+        ) AS out_payment_value,
+
+        -- SAFE CAST FOR INSTALLMENTS
+        COALESCE(
+            CASE
+                WHEN sub.pay_inst ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ROUND(sub.pay_inst::NUMERIC)::INT
+                ELSE 0
+            END, 0
+        ) AS out_payment_installments,
+
+        -- SAFE CAST FOR REVIEW SCORE
+        COALESCE(
+            CASE
+                WHEN sub.rev_score ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ROUND(sub.rev_score::NUMERIC)::INT
+                ELSE 0
+            END, 0
+        ) AS out_review_score,
         sub.sys_src::VARCHAR AS out_source_system,
         sub.ent_src::VARCHAR AS out_source_entity
     FROM (
@@ -1112,7 +1132,7 @@ BEGIN
         SELECT DISTINCT ON (DATE_SRC_ID) DATE_SRC_ID, DATE_ID
         FROM BL_3NF.CE_DATES
         ORDER BY DATE_SRC_ID, DATE_ID
-    ) d ON d.DATE_SRC_ID = TO_CHAR(sub.trans_date, 'YYYY-MM-DD')
+    ) d ON d.DATE_SRC_ID = TO_CHAR(sub.trans_date::DATE, 'YYYY-MM-DD')
     WHERE sub.src_id IS NOT NULL
       AND NOT EXISTS (
         SELECT 1 FROM BL_3NF.CE_SALES tgt
