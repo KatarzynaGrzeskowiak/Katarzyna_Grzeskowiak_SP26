@@ -4,7 +4,7 @@
 DO $$
 BEGIN
     -- Check if the BL_cl role already exists; if not, create it
-    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'bl_cl') THEN
+    IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE LOWER(rolname) = LOWER('bl_cl')) THEN
         CREATE ROLE bl_cl WITH LOGIN PASSWORD 'cl_layer_password_2026';
     END IF;
 END
