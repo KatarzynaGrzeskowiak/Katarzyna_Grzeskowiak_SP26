@@ -37,25 +37,30 @@ CREATE TABLE IF NOT EXISTS BL_CL.STG_FCT_SALES_DD_TEMP (
 );
 
 -- ============================================================================
--- 2. PROCEDURE: ROLLING WINDOW FACT LOAD (DETACH / ATTACH PARTITION)
+-- PROCEDURE: ROLLING WINDOW FACT LOAD USING PARTITION EXCHANGE
 -- ============================================================================
 CREATE OR REPLACE PROCEDURE BL_CL.PR_LOAD_DM_FCT_SALES_DD(
     p_start_date DATE,
     p_end_date   DATE
 )
-LANGUAGE plpgsql AS $$
+LANGUAGE PLPGSQL AS $$
 DECLARE
     v_partition_name VARCHAR(100);
     v_rows INT := 0;
 BEGIN
-    -- Format dynamic partition name based on target year and month (e.g., fct_sales_2026_10)
-    v_partition_name := 'fct_sales_' || to_char(p_start_date, 'YYYY_MM');
+    -- Step 1: Format dynamic partition name forced to LOWERCASE for PostgreSQL naming conventions
+    v_partition_name := LOWER('fct_sales_' || TO_CHAR(p_start_date, 'YYYY_MM'));
 
-    -- Step 1: Clean staging temporary table for the current batch
+    -- Step 2: Clean staging temporary table for the current batch
     TRUNCATE TABLE BL_CL.STG_FCT_SALES_DD_TEMP;
 
-    -- Step 2: Extract, join 3NF core entities, map surrogate keys, and load into staging
-    -- Using DISTINCT ON to prevent Primary Key constraint violations from SCD duplicate matches
+    -- Step 3: Dynamically ensure the target partition table exists before exchanging
+    EXECUTE FORMAT(
+        'CREATE TABLE IF NOT EXISTS BL_DM.%I PARTITION OF BL_DM.FCT_SALES_DD FOR VALUES FROM (%L) TO (%L);',
+        v_partition_name, p_start_date, p_end_date
+    );
+
+    -- Step 4: Extract, join 3NF core entities, map surrogate keys, and load into staging
     INSERT INTO BL_CL.STG_FCT_SALES_DD_TEMP (
         SALES_SURR_ID, EVENT_DT, TIME_SURR_ID, CUSTOMER_SURR_ID, PRODUCT_SURR_ID,
         SELLER_SURR_ID, GEOGRAPHY_SURR_ID, PAYMENT_SURR_ID, ORDER_SRC_ID, ORDER_ITEM_SRC_ID,
@@ -88,7 +93,6 @@ BEGIN
         ON sa.SALES_ID = si.SALES_ID
     JOIN BL_3NF.CE_DATES d
         ON d.DATE_ID = sa.DATE_ID
-    -- Map surrogate keys from Data Mart dimension tables
     LEFT JOIN BL_DM.DIM_TIME_DAY dt
         ON dt.EVENT_DT = d.DATE_SRC_ID::DATE
     LEFT JOIN BL_3NF.CE_CUSTOMERS_SCD cu_3nf
@@ -110,42 +114,30 @@ BEGIN
         ON pay.PAYMENT_SRC_ID = py_3nf.PAYMENT_SRC_ID
     LEFT JOIN BL_DM.DIM_GEOGRAPHIES g
         ON g.GEOGRAPHY_SURR_ID = -1
-    WHERE d.DATE_SRC_ID <> 'n.a.'
+    WHERE LOWER(d.DATE_SRC_ID) <> 'n.a.'
       AND d.DATE_SRC_ID::DATE >= p_start_date
       AND d.DATE_SRC_ID::DATE <  p_end_date
     ORDER BY si.SALE_ITEM_ID, d.DATE_SRC_ID::DATE, c.START_DT DESC NULLS LAST;
 
     GET DIAGNOSTICS v_rows = ROW_COUNT;
 
-    -- Step 3: Dynamically create monthly partition table if it does not exist
-    EXECUTE format(
-        'CREATE TABLE IF NOT EXISTS BL_DM.%I PARTITION OF BL_DM.FCT_SALES_DD FOR VALUES FROM (%L) TO (%L);',
-        v_partition_name, p_start_date, p_end_date
+    -- Step 5: Atomically swap staging table data into the target partition
+    EXECUTE FORMAT(
+        'ALTER TABLE BL_DM.FCT_SALES_DD EXCHANGE PARTITION BL_DM.%I WITH TABLE BL_CL.STG_FCT_SALES_DD_TEMP;',
+        v_partition_name
     );
 
-    -- Step 4: Detach partition if currently attached to allow safe reload
-    BEGIN
-        EXECUTE format('ALTER TABLE BL_DM.FCT_SALES_DD DETACH PARTITION BL_DM.%I;', v_partition_name);
-    EXCEPTION WHEN OTHERS THEN
-        -- Safely ignore error if the partition was not previously attached
-    END;
-
-    -- Step 5: Truncate partition, load fresh staging data, and re-attach partition
-    EXECUTE format('TRUNCATE TABLE BL_DM.%I;', v_partition_name);
-    EXECUTE format('INSERT INTO BL_DM.%I SELECT * FROM BL_CL.STG_FCT_SALES_DD_TEMP;', v_partition_name);
-    EXECUTE format('ALTER TABLE BL_DM.FCT_SALES_DD ATTACH PARTITION BL_DM.%I FOR VALUES FROM (%L) TO (%L);',
-        v_partition_name, p_start_date, p_end_date);
-
     -- Step 6: Log successful execution with affected row count
-    CALL BL_CL.PR_INSERT_LOG('PR_LOAD_DM_FCT_SALES_DD', v_rows, 'SUCCESS: DM Fact Partition Loaded & Attached');
+    CALL BL_CL.PR_INSERT_LOG('PR_LOAD_DM_FCT_SALES_DD', v_rows, 'SUCCESS: DM Fact Partition Exchanged Successfully');
+
+    -- Commit transaction to persist changes and release table locks
+    COMMIT;
+
 EXCEPTION WHEN OTHERS THEN
     CALL BL_CL.PR_INSERT_LOG('PR_LOAD_DM_FCT_SALES_DD', 0, 'FAILED: ' || SQLERRM);
     RAISE;
 END;
 $$;
-
-
-
 -- ============================================================================
 -- 3. DATA QUALITY & RECONCILIATION TEST FUNCTIONS
 -- ============================================================================
