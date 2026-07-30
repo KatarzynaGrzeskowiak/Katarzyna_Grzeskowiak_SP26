@@ -10,120 +10,91 @@ RETURNS TABLE (
     out_shipping_cost    NUMERIC,
     out_source_system    VARCHAR,
     out_source_entity    VARCHAR
-) LANGUAGE plpgsql
-AS $$
-#variable_conflict use_column
-BEGIN
-    RETURN QUERY
+) LANGUAGE sql AS $$
     WITH raw_sale_items AS (
-        -- Source System 1 (Credit/Debit) - Does not capture product/shipping costs
-        SELECT
-            (order_id || '-' || order_item_id)::text AS src_item_id,
-            order_id::text                           AS src_order_id,
-            product_id::text                         AS src_prod_id,
-            seller_id::text                          AS src_sell_id,
-            price::text                              AS price_str,
-            freight_value::text                      AS freight_str,
-            NULL::text                               AS prod_cost_str,
-            NULL::text                               AS ship_cost_str,
-            dwh_source_system::text                  AS sys_src,
-            'sa_credit_debit.src_credit_debit'::varchar AS ent_src
+        SELECT (order_id || '-' || order_item_id)::varchar AS src_item_id,
+               order_id::varchar AS src_order_id,
+               product_id::varchar AS src_prod_id,
+               seller_id::varchar AS src_sell_id,
+               price::varchar AS price_str,
+               freight_value::varchar AS freight_str,
+               NULL::varchar AS prod_cost_str,
+               NULL::varchar AS ship_cost_str,
+               dwh_source_system::varchar AS sys_src,
+               'sa_credit_debit.src_credit_debit'::varchar AS ent_src
         FROM sa_credit_debit.src_credit_debit
         WHERE order_id IS NOT NULL AND order_item_id IS NOT NULL
 
         UNION ALL
 
-        -- Source System 2 (Boleto/Voucher) - Captures explicit cost metrics
-        SELECT
-            (order_id || '-' || order_item_id)::text AS src_item_id,
-            order_id::text                           AS src_order_id,
-            product_id::text                         AS src_prod_id,
-            seller_id::text                          AS src_sell_id,
-            price::text                              AS price_str,
-            freight_value::text                      AS freight_str,
-            product_cost::text                       AS prod_cost_str,
-            shipping_cost::text                      AS ship_cost_str,
-            dwh_source_system::text                  AS sys_src,
-            'sa_boleto_voucher.src_boleto_voucher'::varchar AS ent_src
+        SELECT (order_id || '-' || order_item_id)::varchar AS src_item_id,
+               order_id::varchar AS src_order_id,
+               product_id::varchar AS src_prod_id,
+               seller_id::varchar AS src_sell_id,
+               price::varchar AS price_str,
+               freight_value::varchar AS freight_str,
+               product_cost::varchar AS prod_cost_str,
+               shipping_cost::varchar AS ship_cost_str,
+               dwh_source_system::varchar AS sys_src,
+               'sa_boleto_voucher.src_boleto_voucher'::varchar AS ent_src
         FROM sa_boleto_voucher.src_boleto_voucher
         WHERE order_id IS NOT NULL AND order_item_id IS NOT NULL
     ),
     dedup_sale_items AS (
-        -- Deduplicate line items by composite natural key (order_id + order_item_id)
-        SELECT DISTINCT ON (src.src_item_id)
-            src.src_item_id,
-            src.src_order_id,
-            src.src_prod_id,
-            src.src_sell_id,
-            src.price_str,
-            src.freight_str,
-            src.prod_cost_str,
-            src.ship_cost_str,
-            src.sys_src,
-            src.ent_src
-        FROM raw_sale_items src
-        ORDER BY src.src_item_id
+        SELECT DISTINCT ON (src_item_id) * FROM raw_sale_items ORDER BY src_item_id
     )
     SELECT
-        src.src_item_id::varchar                      AS out_sale_item_src_id,
-        COALESCE(s.SALES_ID, -1)::INT                 AS out_sales_id,
-        COALESCE(p.PRODUCT_ID, -1)::INT               AS out_product_id,
-        COALESCE(sl.SELLER_ID, -1)::INT               AS out_seller_id,
+        src.src_item_id AS out_sale_item_src_id,
+        COALESCE(s.SALES_ID, -1)::INT AS out_sales_id,
+        COALESCE(p.PRODUCT_ID, -1)::INT AS out_product_id,
+        COALESCE(sl.SELLER_ID, -1)::INT AS out_seller_id,
 
-        -- Safe CAST for Price
+        -- Bezpieczne rzutowanie PRICE
         COALESCE(
             CASE
-                WHEN REPLACE(src.price_str, ',', '.') ~ '^-?[0-9]+(\.[0-9]+)?$'
+                WHEN REPLACE(src.price_str, ',', '.') ~ '^[0-9]+(\.[0-9]+)?$'
                 THEN REPLACE(src.price_str, ',', '.')::NUMERIC(10,2)
                 ELSE 0.00
             END, 0.00
         ) AS out_price,
 
-        -- Safe CAST for Freight Value
+        -- Bezpieczne rzutowanie FREIGHT_VALUE
         COALESCE(
             CASE
-                WHEN REPLACE(src.freight_str, ',', '.') ~ '^-?[0-9]+(\.[0-9]+)?$'
+                WHEN REPLACE(src.freight_str, ',', '.') ~ '^[0-9]+(\.[0-9]+)?$'
                 THEN REPLACE(src.freight_str, ',', '.')::NUMERIC(10,2)
                 ELSE 0.00
             END, 0.00
         ) AS out_freight_value,
 
-        /*
-            Data Warehousing Semantics Note:
-            Using NULL::NUMERIC instead of 0 for missing cost attributes in System 1.
-            NULL represents "missing/unknown data" (System 1 does not capture cost),
-            whereas 0 represents an explicit financial value (e.g., zero cost or free item).
-            Preserving NULL prevents skewing aggregated metrics like AVG() or Profit.
-        */
+        -- Bezpieczne rzutowanie PRODUCT_COST
         CASE
-            WHEN REPLACE(src.prod_cost_str, ',', '.') ~ '^-?[0-9]+(\.[0-9]+)?$'
+            WHEN REPLACE(src.prod_cost_str, ',', '.') ~ '^[0-9]+(\.[0-9]+)?$'
             THEN REPLACE(src.prod_cost_str, ',', '.')::NUMERIC(10,2)
             ELSE NULL
         END AS out_product_cost,
 
+        -- Bezpieczne rzutowanie SHIPPING_COST
         CASE
-            WHEN REPLACE(src.ship_cost_str, ',', '.') ~ '^-?[0-9]+(\.[0-9]+)?$'
+            WHEN REPLACE(src.ship_cost_str, ',', '.') ~ '^[0-9]+(\.[0-9]+)?$'
             THEN REPLACE(src.ship_cost_str, ',', '.')::NUMERIC(10,2)
             ELSE NULL
         END AS out_shipping_cost,
 
-        src.sys_src::varchar                          AS out_source_system,
-        src.ent_src::varchar                          AS out_source_entity
+        src.sys_src AS out_source_system,
+        src.ent_src AS out_source_entity
     FROM dedup_sale_items src
-    -- FK Resolution: Parent sales order table
-    LEFT JOIN BL_3NF.CE_SALES s
-        ON LOWER(s.SALES_SRC_ID) = LOWER(src.src_order_id)
-    -- FK Resolution: Product dimension
+    -- ZABEZPIECZONE ZŁĄCZENIA 1-DO-1 (DISTINCT ON eliminuje mnożenie wierszy):
     LEFT JOIN (
-        SELECT DISTINCT ON (LOWER(PRODUCT_SRC_ID)) PRODUCT_SRC_ID, PRODUCT_ID
+        SELECT DISTINCT ON (SALES_SRC_ID) SALES_ID, SALES_SRC_ID
+        FROM BL_3NF.CE_SALES
+    ) s ON s.SALES_SRC_ID = src.src_order_id
+    LEFT JOIN (
+        SELECT DISTINCT ON (PRODUCT_SRC_ID) PRODUCT_ID, PRODUCT_SRC_ID
         FROM BL_3NF.CE_PRODUCTS
-        ORDER BY LOWER(PRODUCT_SRC_ID), PRODUCT_ID
-    ) p ON LOWER(p.PRODUCT_SRC_ID) = LOWER(COALESCE(src.src_prod_id, 'n.a.'))
-    -- FK Resolution: Seller dimension
+    ) p ON p.PRODUCT_SRC_ID = src.src_prod_id
     LEFT JOIN (
-        SELECT DISTINCT ON (LOWER(SELLER_SRC_ID)) SELLER_SRC_ID, SELLER_ID
+        SELECT DISTINCT ON (SELLER_SRC_ID) SELLER_ID, SELLER_SRC_ID
         FROM BL_3NF.CE_SELLERS
-        ORDER BY LOWER(SELLER_SRC_ID), SELLER_ID
-    ) sl ON LOWER(sl.SELLER_SRC_ID) = LOWER(COALESCE(src.src_sell_id, 'n.a.'));
-END;
+    ) sl ON sl.SELLER_SRC_ID = src.src_sell_id;
 $$;

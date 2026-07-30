@@ -3,6 +3,7 @@ RETURNS TABLE (
     out_sales_src_id         VARCHAR,
     out_customer_id          INT,
     out_payment_id           INT,
+    out_geography_id         INT,
     out_date_id              INT,
     out_order_status         VARCHAR,
     out_payment_value        NUMERIC,
@@ -10,107 +11,102 @@ RETURNS TABLE (
     out_review_score         INT,
     out_source_system        VARCHAR,
     out_source_entity        VARCHAR
-) LANGUAGE plpgsql
-AS $$
-#variable_conflict use_column
-BEGIN
-    RETURN QUERY
+) LANGUAGE sql AS $$
     WITH raw_sales AS (
+        -- Source 1: Credit & Debit
         SELECT
-            order_id::text               AS src_id,
-            order_status::text           AS status,
-            date::text                   AS trans_date,
-            customer_id::text            AS cust_id,
-            payment_type::text           AS pay_type,
-            payment_installments::text   AS pay_inst,
-            payment_value::text          AS pay_val,
-            review_score::text           AS rev_score,
-            dwh_source_system::text      AS sys_src,
-            'sa_credit_debit.src_credit_debit'::varchar AS ent_src
+            order_id::varchar                             AS src_order_id,
+            customer_id::varchar                          AS src_cust_id,
+            payment_type::varchar                         AS src_pay_type,
+            zip_code::varchar                             AS src_zip,
+            date::varchar                                 AS trans_date,
+            order_status::varchar                         AS src_order_status,
+            payment_value::varchar                        AS pay_val_str,
+            payment_installments::varchar                 AS pay_inst_str,
+            review_score::varchar                         AS rev_score_str,
+            dwh_source_system::varchar                    AS sys_src,
+            'sa_credit_debit.src_credit_debit'::varchar  AS ent_src
         FROM sa_credit_debit.src_credit_debit
-        WHERE order_id IS NOT NULL AND order_id <> ''
+        WHERE order_id IS NOT NULL
 
         UNION ALL
 
+        -- Source 2: Boleto & Voucher
         SELECT
-            order_id::text               AS src_id,
-            order_status::text           AS status,
-            date::text                   AS trans_date,
-            customer_id::text            AS cust_id,
-            payment_type::text           AS pay_type,
-            payment_installments::text   AS pay_inst,
-            payment_value::text          AS pay_val,
-            review_score::text           AS rev_score,
-            dwh_source_system::text      AS sys_src,
+            order_id::varchar                             AS src_order_id,
+            customer_id::varchar                          AS src_cust_id,
+            payment_type::varchar                         AS src_pay_type,
+            zip_code::varchar                             AS src_zip,
+            date::varchar                                 AS trans_date,
+            order_status::varchar                         AS src_order_status,
+            payment_value::varchar                        AS pay_val_str,
+            payment_installments::varchar                 AS pay_inst_str,
+            review_score::varchar                         AS rev_score_str,
+            dwh_source_system::varchar                    AS sys_src,
             'sa_boleto_voucher.src_boleto_voucher'::varchar AS ent_src
         FROM sa_boleto_voucher.src_boleto_voucher
-        WHERE order_id IS NOT NULL AND order_id <> ''
+        WHERE order_id IS NOT NULL
     ),
     dedup_sales AS (
-        SELECT DISTINCT ON (sub.src_id)
-            sub.src_id,
-            sub.status,
-            sub.trans_date,
-            sub.cust_id,
-            sub.pay_type,
-            sub.pay_inst,
-            sub.pay_val,
-            sub.rev_score,
-            sub.sys_src,
-            sub.ent_src
-        FROM raw_sales sub
-        ORDER BY sub.src_id
+        SELECT DISTINCT ON (src_order_id) *
+        FROM raw_sales
+        ORDER BY src_order_id
     )
     SELECT
-        sub.src_id::varchar                          AS out_sales_src_id,
-        COALESCE(cu.CUSTOMER_ID, -1)::INT            AS out_customer_id,
-        COALESCE(p.PAYMENT_ID, -1)::INT              AS out_payment_id,
-        COALESCE(d.DATE_ID, -1)::INT                 AS out_date_id,
-        COALESCE(sub.status, 'n.a.')::varchar        AS out_order_status,
+        src.src_order_id                  AS out_sales_src_id,
+        COALESCE(c.CUSTOMER_ID, -1)::INT  AS out_customer_id,
+        COALESCE(p.PAYMENT_ID, -1)::INT   AS out_payment_id,
+        COALESCE(g.GEOGRAPHY_ID, -1)::INT AS out_geography_id,
+        COALESCE(d.DATE_ID, -1)::INT       AS out_date_id,
+        COALESCE(src.src_order_status, 'n.a.') AS out_order_status,
 
-        -- SAFE CAST FOR PAYMENT VALUE
+        -- Safe cast PAYMENT_VALUE
         COALESCE(
             CASE
-                WHEN sub.pay_val ~ '^-?[0-9]+(\.[0-9]+)?$' THEN sub.pay_val::NUMERIC(10,2)
+                WHEN REPLACE(src.pay_val_str, ',', '.') ~ '^[0-9]+(\.[0-9]+)?$'
+                THEN REPLACE(src.pay_val_str, ',', '.')::NUMERIC
                 ELSE 0.00
             END, 0.00
         ) AS out_payment_value,
 
-        -- SAFE CAST FOR INSTALLMENTS
+        -- Safe cast PAYMENT_INSTALLMENTS
         COALESCE(
             CASE
-                WHEN sub.pay_inst ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ROUND(sub.pay_inst::NUMERIC)::INT
+                WHEN src.pay_inst_str ~ '^[0-9]+$'
+                THEN src.pay_inst_str::INT
                 ELSE 0
             END, 0
         ) AS out_payment_installments,
 
-        -- SAFE CAST FOR REVIEW SCORE
+        -- Safe cast REVIEW_SCORE
         COALESCE(
             CASE
-                WHEN sub.rev_score ~ '^-?[0-9]+(\.[0-9]+)?$' THEN ROUND(sub.rev_score::NUMERIC)::INT
+                WHEN src.rev_score_str ~ '^[0-9]+$'
+                THEN src.rev_score_str::INT
                 ELSE 0
             END, 0
         ) AS out_review_score,
 
-        sub.sys_src::varchar                         AS out_source_system,
-        sub.ent_src::varchar                         AS out_source_entity
-    FROM dedup_sales sub
-    LEFT JOIN BL_3NF.CE_CUSTOMERS_SCD cu
-        ON cu.CUSTOMER_SRC_ID = sub.cust_id
-       AND cu.IS_ACTIVE = 'Y'
-    LEFT JOIN (
-        SELECT DISTINCT ON (LOWER(PAYMENT_SRC_ID)) PAYMENT_SRC_ID, PAYMENT_ID
-        FROM BL_3NF.CE_PAYMENTS
-        ORDER BY LOWER(PAYMENT_SRC_ID), PAYMENT_ID
-    ) p ON LOWER(p.PAYMENT_SRC_ID) = LOWER(COALESCE(sub.pay_type, 'n.a.'))
-    LEFT JOIN (
-        SELECT DISTINCT ON (DATE_SRC_ID) DATE_SRC_ID, DATE_ID
-        FROM BL_3NF.CE_DATES
-        ORDER BY DATE_SRC_ID, DATE_ID
-    ) d ON d.DATE_SRC_ID = CASE
-                               WHEN sub.trans_date IS NOT NULL AND sub.trans_date <> ''
-                               THEN TO_CHAR(sub.trans_date::TIMESTAMP::DATE, 'YYYY-MM-DD')
-                               ELSE NULL
-                           END;
-END;
+        src.sys_src AS out_source_system,
+        src.ent_src AS out_source_entity
+    FROM dedup_sales src
+
+    -- LEFT JOINs do wymiarów 3NF po ID biznesowych:
+    LEFT JOIN BL_3NF.CE_CUSTOMERS_SCD c
+        ON c.CUSTOMER_SRC_ID = src.src_cust_id
+       AND c.IS_ACTIVE = 'Y'
+
+    LEFT JOIN BL_3NF.CE_PAYMENTS p
+        ON p.PAYMENT_SRC_ID = src.src_pay_type
+
+    LEFT JOIN BL_3NF.CE_GEOGRAPHIES g
+        ON g.GEOGRAPHY_SRC_ID = src.src_zip
+
+    -- Złączenie z CE_DATES (DD.MM.YYYY -> YYYY-MM-DD):
+    LEFT JOIN BL_3NF.CE_DATES d
+        ON d.DATE_SRC_ID = CASE
+            WHEN src.trans_date ~ '^\d{2}\.\d{2}\.\d{4}'
+            THEN TO_CHAR(TO_DATE(src.trans_date, 'DD.MM.YYYY'), 'YYYY-MM-DD')
+            ELSE 'n.a.'
+        END;
 $$;
