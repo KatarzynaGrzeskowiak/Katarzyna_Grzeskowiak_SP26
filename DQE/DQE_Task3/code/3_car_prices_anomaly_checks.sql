@@ -24,9 +24,9 @@ SELECT * FROM car_prices WHERE sellingprice <= 1;
 SELECT DISTINCT make FROM car_prices ORDER BY LOWER(make);
 
 -- 6. VIN length check (valid VIN = 17 characters)
-SELECT LENGTH(vin) AS vin_length, COUNT(*) 
-FROM car_prices 
-GROUP BY LENGTH(vin) 
+SELECT LENGTH(vin) AS vin_length, COUNT(*)
+FROM car_prices
+GROUP BY LENGTH(vin)
 ORDER BY vin_length;
 
 -- 7. Duplicate VINs

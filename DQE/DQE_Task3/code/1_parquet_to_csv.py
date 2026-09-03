@@ -3,6 +3,7 @@ Step 1: Convert car_prices.parquet to car_prices.csv and compare file sizes.
 """
 
 import os
+
 import pandas as pd
 
 parquet_path = "./data/car_prices.parquet"
