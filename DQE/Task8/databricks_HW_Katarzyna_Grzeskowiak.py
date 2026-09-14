@@ -25,7 +25,7 @@ df.show()
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC Any notebook can be parameterized using dbutils.widgets. Try to add one parameter "Product_name" and select data from dataframe filtered by value from this parameter. 
+# MAGIC Any notebook can be parameterized using dbutils.widgets. Try to add one parameter "Product_name" and select data from dataframe filtered by value from this parameter.
 # MAGIC
 # MAGIC 2. Select data where product = "product_name" from dataframe using PySpark
 
@@ -43,7 +43,7 @@ filtered_df.show(truncate=False)
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC As well as in SQL, in PySpark you can use aggregate functions. Package pyspark.sql.functions contains all aggregated function from SQL. Try to perform simple aggregation with dataframe. Don't forget, that column types, which you want to calculate, shoud be numerical.  
+# MAGIC As well as in SQL, in PySpark you can use aggregate functions. Package pyspark.sql.functions contains all aggregated function from SQL. Try to perform simple aggregation with dataframe. Don't forget, that column types, which you want to calculate, shoud be numerical.
 # MAGIC 3. Calculate the sales for each product, including the number of products sold
 
 # COMMAND ----------
@@ -57,14 +57,16 @@ from pyspark.sql import functions as F
 df_clean = df.filter(F.col("Quantity Ordered") != "Quantity Ordered")
 
 # Cast text columns to numeric types so we can perform aggregations
-df_numeric = df_clean.withColumn("Quantity Ordered", F.col("Quantity Ordered").cast("int")) \
-                      .withColumn("Price Each", F.col("Price Each").cast("double")) \
-                      .withColumn("Sales", F.col("Quantity Ordered") * F.col("Price Each"))
+df_numeric = (
+    df_clean.withColumn("Quantity Ordered", F.col("Quantity Ordered").cast("int"))
+    .withColumn("Price Each", F.col("Price Each").cast("double"))
+    .withColumn("Sales", F.col("Quantity Ordered") * F.col("Price Each"))
+)
 
 # Aggregate total sales and total quantity sold for each product
 sales_agg = df_numeric.groupBy("Product").agg(
     F.sum("Sales").alias("total_sales"),
-    F.sum("Quantity Ordered").alias("total_quantity_sold")
+    F.sum("Quantity Ordered").alias("total_quantity_sold"),
 )
 sales_agg.show()
 
@@ -95,7 +97,7 @@ profile_df.show()
 
 # COMMAND ----------
 
-#your code here
+# your code here
 profile_df_with_col = profile_df.withColumn("status", F.lit("reviewed"))
 profile_df_with_col.show()
 
