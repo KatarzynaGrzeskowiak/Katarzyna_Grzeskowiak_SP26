@@ -23,17 +23,24 @@ def add_numbers(a, b, c):
 
 
 # Test case names are taken from the config file (case_name)
+CASE_IDS = [case["case_name"] for case in CASES]
+
+
 @pytest.mark.smoke
-@pytest.mark.parametrize("case", CASES, ids=[case["case_name"] for case in CASES])
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
 def test_add_numbers(case):
     a, b, c = case["input"]
-    assert add_numbers(a, b, c) == case["expected"]
+    result = add_numbers(a, b, c)
+    assert (
+        result == case["expected"]
+    ), f"{case['case_name']}: expected {case['expected']}, got {result}"
 
 
 # NOTE: in the original template this test was called test_add_floats,
 # but the task description requires the name test_add_invalid_types,
 # so it was renamed according to the task.
-# Verify that the specific exception type (TypeError) is raised for invalid input
+# Verify that the specific exception type (TypeError) is raised
+# for invalid input
 @pytest.mark.critical
 def test_add_invalid_types():
     a, b, c = "a", 2, 1

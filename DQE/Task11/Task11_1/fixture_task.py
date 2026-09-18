@@ -6,7 +6,9 @@ import pytest
 @pytest.fixture(scope="session", autouse=True)
 def track_suite_time():
     """Tracks the execution time of the whole test suite.
-    scope="session" + autouse=True -> runs automatically, exactly once."""
+
+    scope="session" + autouse=True -> runs automatically, exactly once.
+    """
     start = time.time()
     print("\n[SUITE] Start of the test suite")
     yield
@@ -16,7 +18,10 @@ def track_suite_time():
 
 @pytest.fixture()
 def track_test_time():
-    """Tracks the execution time of a single test (scope="function" is the default)."""
+    """Tracks the execution time of a single test.
+
+    scope="function" is the default.
+    """
     start = time.time()
     yield
     end = time.time()
