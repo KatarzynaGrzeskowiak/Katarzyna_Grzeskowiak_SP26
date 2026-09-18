@@ -21,10 +21,13 @@ ALLURE_REPORTS_DIR = os.path.join(BASE_DIR, "allure-reports")
 
 @pytest.fixture(scope="session")
 def db_cursor():
-    """Opens one DB connection for the whole session and closes it in teardown."""
+    """Opens one DB connection for the whole session, closes it in teardown.
+
+    Session scope is safe here: tests only run read-only SELECT queries
+    and autocommit is on, so a failed query cannot break the next tests.
+    """
     with allure.step("Connect to the database dwh_hw_db"):
         conn = psycopg2.connect(**DB_CONFIG)
-        # autocommit: a failed query must not block the next tests
         conn.autocommit = True
         cursor = conn.cursor()
     yield cursor
@@ -32,6 +35,18 @@ def db_cursor():
     with allure.step("Close the database connection"):
         cursor.close()
         conn.close()
+
+
+@pytest.fixture()
+def run_sql(db_cursor):
+    """Returns a function that executes SQL and returns the first value."""
+
+    def _run(sql):
+        with allure.step(f"Execute SQL: {sql}"):
+            db_cursor.execute(sql)
+            return db_cursor.fetchone()[0]
+
+    return _run
 
 
 @pytest.hookimpl(trylast=True)
@@ -48,7 +63,7 @@ def pytest_sessionfinish(session, exitstatus):
 
     allure_cmd = shutil.which("allure")
     if allure_cmd is None:
-        print("\n[ALLURE] 'allure' command not found - report was not generated")
+        print("\n[ALLURE] 'allure' not found - report was not generated")
         return
 
     subprocess.run(
@@ -63,4 +78,5 @@ def pytest_sessionfinish(session, exitstatus):
         ],
         check=False,
     )
-    print(f"\n[ALLURE] Report generated: {os.path.join(report_dir, 'index.html')}")
+    report_file = os.path.join(report_dir, "index.html")
+    print(f"\n[ALLURE] Report generated: {report_file}")
