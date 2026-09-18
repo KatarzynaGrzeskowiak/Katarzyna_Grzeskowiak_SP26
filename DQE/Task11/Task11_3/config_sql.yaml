@@ -1,0 +1,27 @@
+smoke_tests:
+  - name: Presence check for dwh.dwh_sales table
+    sql: SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'dwh' AND table_name = 'dwh_sales'
+    expected: 1
+  - name: Presence check for dwh.dwh_clients table
+    sql: SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'dwh' AND table_name = 'dwh_clients'
+    expected: 1
+  - name: Presence check for dm.dm_main_dashboard table
+    sql: SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'dm' AND table_name = 'dm_main_dashboard'
+    expected: 1
+
+critical_tests:
+  - name: Completeness check - dwh_sales is not empty
+    sql: SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM dwh.dwh_sales
+    expected: 1
+  - name: Integrity check - no sales without client in dwh_clients
+    sql: >
+      SELECT COUNT(*) FROM dwh.dwh_sales s
+      LEFT JOIN dwh.dwh_clients c ON s.client_id = c.client_id
+      WHERE s.client_id IS NOT NULL AND c.client_id IS NULL
+    expected: 0
+  - name: Integrity check - no sales without product in dwh_products
+    sql: >
+      SELECT COUNT(*) FROM dwh.dwh_sales s
+      LEFT JOIN dwh.dwh_products p ON s.product_id = p.product_id
+      WHERE s.product_id IS NOT NULL AND p.product_id IS NULL
+    expected: 0
