@@ -12,12 +12,7 @@ def provide_config():
         "gcp_bucket_name": "gcp-public-data-nexrad-l2",
         # bucket change from noaa(cancelled in 01.09.2025) to unidata
         "aws_bucket_name": "unidata-nexrad-level2",
-        "s3_anon_client": boto3.client(
-            "s3",
-            config=Config(
-                signature_version=UNSIGNED
-            )
-        ),
+        "s3_anon_client": boto3.client("s3", config=Config(signature_version=UNSIGNED)),
         "gcp_storage_anon_client": storage.Client.create_anonymous_client(),
     }
 
