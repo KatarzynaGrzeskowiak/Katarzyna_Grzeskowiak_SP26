@@ -1,0 +1,5 @@
+pytest>=7.4
+pandas>=2.0
+PyYAML>=6.0
+selenium>=4.15
+allure-pytest>=2.13

@@ -1,0 +1,6 @@
+# Connection settings for the integration tests.
+# By default an in-memory SQLite database seeded in Tests/integration/conftest.py is used.
+# To point the tests at a real DWH, add its settings here and change the `db_connection` fixture.
+global:
+    type: sqlite
+    database: ":memory:"
