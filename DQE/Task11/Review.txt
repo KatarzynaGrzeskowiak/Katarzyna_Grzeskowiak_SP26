@@ -1,0 +1,4 @@
+Thank you ;
+
+Tests are not organized in a dedicated tests/ directory
+there is no clear evidence of assertion explanation messages.
