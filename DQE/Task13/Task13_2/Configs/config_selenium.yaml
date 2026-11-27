@@ -1,0 +1,6 @@
+global:
+    report_uri: https://www.microsoft.com/en-us/Investor/earnings/FY-2023-Q3/income-statements
+    gallery_uri: https://playground.powerbi.com/en-us/showcases-gallery
+    capture_report_views_uri: https://playground.powerbi.com/en-us/showcases-gallery/capture-report-views
+    delay: 20
+    headless: false
